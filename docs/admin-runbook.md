@@ -35,6 +35,24 @@ docker compose --env-file /etc/fbm/production.env run --rm workspace-web \
   python manage.py revoke_user_access --email person@example.test
 ```
 
+## Управляемая аналитика Superset
+
+Два credential JSON-файла создаются вне Git в каталоге, заданном `DATA_SOURCE_SECRETS_PATH`, и монтируются read-only как:
+
+- `/run/secrets/data-sources/bi-fbmapi-superset.json`
+- `/run/secrets/data-sources/bi-mindful42-superset.json`
+
+Оба файла должны принадлежать оператору production, иметь режим `0600` и содержать только `username`, `password`, `provider` и `refresh`. Не выводить их через `cat`, compose config, shell tracing или логи.
+
+Идемпотентно создать/обновить разрешённый каталог и выдать доступ текущим активным пользователям:
+
+```bash
+docker compose --env-file /etc/fbm/production.env run --rm workspace-web \
+  python manage.py provision_fbm_analytics --actor owner@example.test
+```
+
+Команда не читает и не переносит секреты в БД. Она разрешает только четыре семантических набора: social overview, активные YouTube-каналы за фиксированные 30 календарных дней, API activity summary и агрегаты API/MCP traffic. После добавления или отзыва пользователя повторно запустить команду. Ежемесячно сверять Superset dataset ids и список полей; `auth_user`, персональные платежи и любые SQL expressions запрещены.
+
 ## Обновления и проверки
 
 Использовать только `scripts/update.sh`; он делает secret scan → backup → build → forward migrate → rollout → health. `rollback.sh` возвращает предыдущие images без down migration. После каждого обновления проверить login, разрешённый вопрос, denial hidden field, team cost range и export request.
