@@ -10,6 +10,8 @@ FBM Workspace объединяет клиентские проекты, ТЗ, з
 
 Система работает на Mac mini владельца. Production разворачивается в отдельной Linux VM через Docker Compose. Рабочая среда Codex, если она размещается на том же Mac mini, не получает production secrets, volumes, Docker socket, backup или доступ к production VM.
 
+Исходное состояние workspace на момент проектирования: каталог пуст, Git-репозиторий отсутствует. Репозиторий инициализирован только после утверждения дизайна; legacy-код и мигрируемые данные отсутствуют.
+
 Ключевые решения, согласованные с владельцем:
 
 1. Сотрудники задают Codex произвольные вопросы на русском языке.
@@ -169,6 +171,12 @@ OWNER входит в local-only finance origin, повторно вводит �
 - выставляет `Cache-Control: no-store`;
 - создаёт отдельные audit events.
 
+### 5.2 MCP credentials
+
+Основной путь — OAuth 2.1 authorization code + PKCE. Access и refresh tokens — random opaque values высокой энтропии; в PostgreSQL сохраняются только versioned password-hash representations. Access token короткоживущий, refresh token ротируется при использовании, а reuse старого refresh token отзывает token family и создаёт SecurityAlert.
+
+Для локального Codex CLI допускается персональный bearer token как fallback. Он показывается один раз при создании, хранится только в виде безопасного хеша, имеет scopes, `expires_at`, `last_used_at`, `last_used_ip` и немедленный revoke. Shared project configuration никогда не содержит OAuth credential или bearer token.
+
 ## 6. RBAC и объектные права
 
 Базовые роли: OWNER, ADMIN, MANAGER, MEMBER, AUDITOR, SERVICE_ACCOUNT. Роль задаёт верхнюю границу, но доступ к объекту проверяется отдельно.
@@ -273,8 +281,8 @@ Team DTO физически не содержит private fields. Owner DTO се
 По умолчанию:
 
 - расчёт основан на реальных затратах внутри Finance Engine;
-- lower/upper bound округляются наружу с шагом 25 000 RUB;
-- диапазон не уже 10% от midpoint;
+- default rounding step равен 25 000 RUB;
+- Finance Engine вычисляет `half_width = max(rounding_step, exact_total × 0.05)`, затем округляет lower bound вниз, а upper bound вверх до шага; поэтому диапазон имеет ширину не менее 50 000 RUB и не менее 10% от exact total;
 - период не короче закрытого календарного месяца;
 - разбивка labor cost скрыта, если скрытых компонентов меньше трёх;
 - конкретный сотрудник не является входным параметром team calculation;
@@ -309,7 +317,7 @@ Attachments:
 - нормализованное server-generated object key исключает path traversal;
 - extension не считается MIME evidence;
 - allowlist MIME и magic-byte validation;
-- size limits, quarantine и malware scan state;
+- size limits, quarantine и scan через изолированный ClamAV service перед публикацией объекта;
 - checksum, uploader, project, classification и download log;
 - архивы проверяются на zip bomb limits перед обработкой.
 
