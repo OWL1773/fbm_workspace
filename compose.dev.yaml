@@ -83,5 +83,15 @@ services:
       MINIO_ACCESS_KEY: dev-workspace-access
       MINIO_SECRET_KEY: dev-workspace-secret
 
+  query-worker:
+    environment:
+      FBM_ENV: development
+      DJANGO_SETTINGS_MODULE: config.settings.worker
+      WORKSPACE_DATABASE_URL: postgresql://fbm_workspace:dev-workspace-password@postgres:5432/fbm
+      AUDIT_DATABASE_URL: postgresql://fbm_audit_writer:dev-audit-password@postgres:5432/fbm
+      REDIS_URL: redis://:dev-redis-password@redis:6379/0
+      MINIO_ACCESS_KEY: dev-workspace-access
+      MINIO_SECRET_KEY: dev-workspace-secret
+
 networks:
   dev-host: {}

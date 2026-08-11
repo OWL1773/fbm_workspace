@@ -42,14 +42,37 @@ class Command(BaseCommand):
             code: Permission.objects.get_or_create(
                 codename=code, defaults={"description": code}
             )[0]
-            for code in ("project.view", "project.edit", "finance.summary", "finance.detail")
+            for code in (
+                "project.view",
+                "project.edit",
+                "finance.summary",
+                "finance.detail",
+                "dataset.metadata",
+                "dataset.preview",
+                "dataset.query",
+            )
         }
         roles["OWNER"].permissions.set(required.values())
         roles["ADMIN"].permissions.set(
-            (required["project.view"], required["project.edit"], required["finance.summary"])
+            (
+                required["project.view"],
+                required["project.edit"],
+                required["finance.summary"],
+                required["dataset.metadata"],
+                required["dataset.preview"],
+                required["dataset.query"],
+            )
         )
         roles["AUDITOR"].permissions.clear()
-        roles["MEMBER"].permissions.set((required["project.view"], required["finance.summary"]))
+        roles["MEMBER"].permissions.set(
+            (
+                required["project.view"],
+                required["finance.summary"],
+                required["dataset.metadata"],
+                required["dataset.preview"],
+                required["dataset.query"],
+            )
+        )
         owner = roles["OWNER"]
         user = User.objects.create_user(email=options["email"], password=password, role=owner)
         enrollment = enroll_totp(user)

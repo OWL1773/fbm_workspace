@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Каталог данных{% endblock %}
+{% block content %}
+<main class="shell">
+  <h1>Каталог данных</h1>
+  <p>Доступны только утверждённые метрики, измерения и фильтры.</p>
+  <ul>
+    {% for dataset in datasets %}
+      <li><strong>{{ dataset.name }}</strong> — {{ dataset.description|default:"Описание не задано" }}</li>
+    {% empty %}
+      <li>Доступных наборов данных пока нет.</li>
+    {% endfor %}
+  </ul>
+</main>
+{% endblock %}

@@ -256,12 +256,12 @@ class SemanticQuery(BaseModel):
     limit: int = Field(default=100, ge=1, le=1000)
 ```
 
-- [ ] **Step 1: Write failing schema tests that reject SQL strings, unknown fields/operators, over-limit rows and filters on hidden fields.**
-- [ ] **Step 2: Implement catalog models, per-user/project field grants and explicit Pydantic semantic-query grammar.**
-- [ ] **Step 3: Implement policy planning with normalized parameters, read-only transaction, statement timeout, row/byte caps and immediate reauthorization; route plans above the synchronous threshold through audited Celery `QueryJob`.**
-- [ ] **Step 4: Implement deterministic mock, HTTP API, parameterized PostgreSQL, approved Superset dataset/chart and MinIO/file adapters; ClickHouse exposes the same read-only skeleton and safe unsupported response when unconfigured.**
-- [ ] **Step 5: Implement preview masking, watermark, no-store and audit. Hidden columns must be removed before serializer construction.**
-- [ ] **Step 6: Run catalog tests plus SQL-injection and permission-revocation integration tests; commit `feat: add governed natural language data queries`.**
+- [x] **Step 1: Write failing schema tests that reject SQL strings, unknown fields/operators, over-limit rows and filters on hidden fields.**
+- [x] **Step 2: Implement catalog models, per-user/project field grants and explicit Pydantic semantic-query grammar.**
+- [x] **Step 3: Implement policy planning with normalized parameters, read-only transaction, statement timeout, row/byte caps and immediate reauthorization; route plans above the synchronous threshold through audited Celery `QueryJob`.**
+- [x] **Step 4: Implement deterministic mock, HTTP API, parameterized PostgreSQL, approved Superset dataset/chart and MinIO/file adapters; ClickHouse exposes the same read-only skeleton and safe unsupported response when unconfigured.**
+- [x] **Step 5: Implement preview masking, watermark, no-store and audit. Hidden columns must be removed before serializer construction.**
+- [x] **Step 6: Run catalog tests plus SQL-injection and permission-revocation integration tests; commit `feat: add governed natural language data queries`.**
 
 ### Task 8: Export Gateway, approvals and one-time downloads
 

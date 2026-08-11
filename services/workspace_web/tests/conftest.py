@@ -9,16 +9,39 @@ def roles(db):
 
     permissions = {
         codename: Permission.objects.create(codename=codename, description=codename)
-        for codename in ("project.view", "project.edit", "finance.summary", "finance.detail")
+        for codename in (
+            "project.view",
+            "project.edit",
+            "finance.summary",
+            "finance.detail",
+            "dataset.metadata",
+            "dataset.preview",
+            "dataset.query",
+        )
     }
     owner = Role.objects.create(code="OWNER", name="Владелец", rank=100)
     owner.permissions.set(permissions.values())
     admin = Role.objects.create(code="ADMIN", name="Администратор", rank=80)
     admin.permissions.set(
-        [permissions["project.view"], permissions["project.edit"], permissions["finance.summary"]]
+        [
+            permissions["project.view"],
+            permissions["project.edit"],
+            permissions["finance.summary"],
+            permissions["dataset.metadata"],
+            permissions["dataset.preview"],
+            permissions["dataset.query"],
+        ]
     )
     member = Role.objects.create(code="MEMBER", name="Участник", rank=20)
-    member.permissions.set([permissions["project.view"], permissions["finance.summary"]])
+    member.permissions.set(
+        [
+            permissions["project.view"],
+            permissions["finance.summary"],
+            permissions["dataset.metadata"],
+            permissions["dataset.preview"],
+            permissions["dataset.query"],
+        ]
+    )
     return {"owner": owner, "admin": admin, "member": member, "permissions": permissions}
 
 

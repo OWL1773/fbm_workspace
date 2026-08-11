@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "apps.accounts",
     "apps.audit",
+    "apps.catalog",
     "apps.estimates",
     "apps.files",
     "apps.security",
@@ -127,6 +128,10 @@ FINANCE_INTERNAL_TOKEN_FILE = os.environ.get(
     "FINANCE_INTERNAL_TOKEN_FILE", "/run/secrets/finance_internal_token"
 )
 FINANCE_INTERNAL_TOKEN_SHA256 = os.environ.get("FINANCE_INTERNAL_TOKEN_SHA256", "")
+DATA_SOURCE_SECRET_ROOT = os.environ.get(
+    "DATA_SOURCE_SECRET_ROOT", "/run/secrets/data-sources"
+)
 CELERY_TASK_ROUTES = {
+    "apps.catalog.tasks.run_query_job": {"queue": "queries"},
     "apps.files.tasks.scan_attachment_task": {"queue": "security"},
 }

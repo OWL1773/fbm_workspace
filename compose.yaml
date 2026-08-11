@@ -59,16 +59,20 @@ services:
       AUDIT_READER_DATABASE_URL: postgresql://fbm_audit_reader:${AUDIT_READER_DB_PASSWORD:?AUDIT_READER_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
       FINANCE_ENGINE_URL: http://finance-engine:8001
       FINANCE_INTERNAL_TOKEN_FILE: /run/secrets/finance_internal_token
+      DATA_SOURCE_SECRET_ROOT: /run/secrets/data-sources
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
       MINIO_ENDPOINT: http://minio:9000
       MINIO_ACCESS_KEY: ${MINIO_WORKSPACE_ACCESS_KEY:?MINIO_WORKSPACE_ACCESS_KEY is required}
       MINIO_SECRET_KEY: ${MINIO_WORKSPACE_SECRET_KEY:?MINIO_WORKSPACE_SECRET_KEY is required}
     secrets:
       - finance_internal_token
+    volumes:
+      - ${DATA_SOURCE_SECRETS_PATH:-./secrets/data-sources}:/run/secrets/data-sources:ro
     networks:
       - app
       - data
       - finance
+      - sources
     depends_on:
       postgres:
         condition: service_healthy
@@ -111,6 +115,38 @@ services:
         condition: service_completed_successfully
       clamav:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from pathlib import Path; assert b'celery' in Path('/proc/1/cmdline').read_bytes()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  query-worker:
+    <<: *app-security
+    image: fbm/workspace-web:${FBM_IMAGE_TAG:-local}
+    command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--queues", "queries"]
+    environment:
+      FBM_ENV: production
+      DJANGO_SETTINGS_MODULE: config.settings.worker
+      DATA_SOURCE_SECRET_ROOT: /run/secrets/data-sources
+      WORKSPACE_DATABASE_URL: postgresql://fbm_workspace:${WORKSPACE_DB_PASSWORD:?WORKSPACE_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
+      AUDIT_DATABASE_URL: postgresql://fbm_audit_writer:${AUDIT_WRITER_DB_PASSWORD:?AUDIT_WRITER_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_WORKSPACE_ACCESS_KEY:?MINIO_WORKSPACE_ACCESS_KEY is required}
+      MINIO_SECRET_KEY: ${MINIO_WORKSPACE_SECRET_KEY:?MINIO_WORKSPACE_SECRET_KEY is required}
+    volumes:
+      - ${DATA_SOURCE_SECRETS_PATH:-./secrets/data-sources}:/run/secrets/data-sources:ro
+    networks:
+      - data
+      - sources
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "from pathlib import Path; assert b'celery' in Path('/proc/1/cmdline').read_bytes()"]
       interval: 30s
@@ -317,6 +353,7 @@ networks:
     internal: true
   data:
     internal: true
+  sources: {}
 
 volumes:
   caddy_data: {}

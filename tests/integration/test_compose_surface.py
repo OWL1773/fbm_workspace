@@ -130,6 +130,19 @@ def test_file_scanner_has_only_workspace_object_store_and_no_finance_path() -> N
     assert scanner["command"][-1] == "security"
 
 
+def test_query_worker_has_read_paths_but_no_finance_credentials() -> None:
+    services = _render_compose()["services"]
+    worker = services["query-worker"]
+
+    assert set(worker["networks"]) == {"data", "sources"}
+    assert worker["command"][-1] == "queries"
+    assert "FINANCE_ENGINE_URL" not in worker["environment"]
+    assert "FINANCE_INTERNAL_TOKEN_FILE" not in worker["environment"]
+    targets = {mount["target"] for mount in worker["volumes"]}
+    assert "/run/secrets/data-sources" in targets
+    assert "sources" not in services["mcp-gateway"]["networks"]
+
+
 def test_clamav_healthcheck_uses_the_service_tcp_interface() -> None:
     config = _render_compose()
     clamav = config["services"]["clamav"]
