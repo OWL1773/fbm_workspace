@@ -6,7 +6,7 @@
 
 **Architecture:** A Django web/API service orchestrates object-aware business operations; isolated FastAPI Finance Engine owns raw finance tables and an MCP resource server exposes only permission-aware Django operations. PostgreSQL schemas/roles, private MinIO, Redis/Celery and Caddy are composed inside an isolated Linux VM, with only private HTTPS web and MCP routes exposed.
 
-**Tech Stack:** Python 3.13; Django 5.2 LTS; Django REST Framework 3.16; FastAPI/Pydantic 2; Celery 5.5; MCP Python SDK 2.x Streamable HTTP; PostgreSQL 18; Redis; MinIO; Caddy 2.x; HTMX 2; Tailwind CSS 4; Alpine.js 3; pytest; Playwright; Ruff; mypy; Bandit; pip-audit.
+**Tech Stack:** Production Python 3.13 (development also supports 3.14); Django 5.2 LTS; Django REST Framework 3.18; FastAPI 0.141/Pydantic 2.13; Celery 5.6; MCP Python SDK 2.x Streamable HTTP; PostgreSQL 18; Redis; MinIO; Caddy 2.x; HTMX 2; Tailwind CSS 4; Alpine.js 3; pytest; Playwright; Ruff; mypy; Bandit; pip-audit.
 
 ## Global Constraints
 
@@ -69,12 +69,12 @@ def new_correlation_id() -> uuid.UUID: ...
 def parse_correlation_id(value: str | None) -> uuid.UUID: ...
 ```
 
-- [ ] **Step 1: Add failing common-security tests.** Assert recursive removal of `password`, `token`, `salary`, `rate`, `secret`, newline normalization, valid UUID parsing and replacement of invalid IDs.
-- [ ] **Step 2: Run `python -m pytest packages/fbm_common/tests -q` and confirm import failures.**
-- [ ] **Step 3: Add focused implementations.** Use an immutable lower-case deny-key set, recurse through mappings/lists, replace sensitive values with `"[REDACTED]"`, and generate UUIDv7 when available with UUIDv4 fallback.
-- [ ] **Step 4: Add the root dependency/tool configuration.** Configure Python `>=3.13,<3.14`, Django `>=5.2,<5.3`, DRF `>=3.16,<3.17`, FastAPI `<1`, Celery `>=5.5,<5.6`, MCP `>=2,<3`, pytest, Ruff, mypy, Bandit and pip-audit; create `uv.lock`.
-- [ ] **Step 5: Write repository rules and initial documentation.** `AGENTS.md` must contain architecture boundaries, migration rules, logging bans, mandatory authorization tests and exact verification commands.
-- [ ] **Step 6: Run `ruff check .`, `mypy packages/fbm_common`, and common tests; commit `chore: establish secure monorepo foundation`.**
+- [x] **Step 1: Add failing common-security tests.** Assert recursive removal of `password`, `token`, `salary`, `rate`, `secret`, newline normalization, valid UUID parsing and replacement of invalid IDs.
+- [x] **Step 2: Run `python -m pytest packages/fbm_common/tests -q` and confirm import failures.**
+- [x] **Step 3: Add focused implementations.** Use an immutable lower-case deny-key set, recurse through mappings/lists, replace sensitive values with `"[REDACTED]"`, and generate UUIDv7 when available with UUIDv4 fallback.
+- [x] **Step 4: Add the root dependency/tool configuration.** Configure Python `>=3.13,<3.15`, Django `>=5.2,<5.3`, DRF `>=3.18,<3.19`, FastAPI `>=0.141,<0.142`, Celery `>=5.6,<5.7`, MCP `>=2,<3`, pytest, Ruff, mypy, Bandit and pip-audit; production containers remain pinned to Python 3.13; create `uv.lock`.
+- [x] **Step 5: Write repository rules and initial documentation.** `AGENTS.md` must contain architecture boundaries, migration rules, logging bans, mandatory authorization tests and exact verification commands.
+- [x] **Step 6: Run `ruff check .`, `mypy packages/fbm_common`, and common tests; commit `chore: establish secure monorepo foundation`.**
 
 ### Task 2: Compose topology and database privilege boundaries
 

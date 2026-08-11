@@ -1,0 +1,74 @@
+[project]
+name = "fbm-workspace-monorepo"
+version = "0.1.0"
+description = "Private, permission-aware workspace and MCP gateway"
+requires-python = ">=3.13,<3.15"
+dependencies = [
+  "argon2-cffi>=25.1,<26",
+  "boto3>=1.40,<2",
+  "celery>=5.6,<5.7",
+  "cryptography>=50,<51",
+  "django>=5.2,<5.3",
+  "django-htmx>=1.29,<2",
+  "djangorestframework>=3.18,<3.19",
+  "fastapi>=0.141,<0.142",
+  "gunicorn>=23,<24",
+  "httpx>=0.28,<1",
+  "mcp>=2,<3",
+  "openpyxl>=3.1,<4",
+  "psycopg[binary]>=3.3,<3.4",
+  "pydantic>=2.13,<3",
+  "pyotp>=2.9,<3",
+  "python-magic>=0.4,<0.5",
+  "redis>=6.4,<7",
+  "uvicorn[standard]>=0.38,<1",
+]
+
+[dependency-groups]
+dev = [
+  "bandit>=1.8,<2",
+  "mypy>=1.18,<2",
+  "pip-audit>=2.9,<3",
+  "playwright>=1.54,<2",
+  "pytest>=9,<10",
+  "pytest-asyncio>=1.1,<2",
+  "pytest-django>=4.11,<5",
+  "pytest-xdist>=3.8,<4",
+  "ruff>=0.12,<1",
+  "types-redis>=4.6,<5",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/fbm_common"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-config --strict-markers"
+testpaths = ["packages", "services", "tests"]
+pythonpath = [
+  "packages/fbm_common/src",
+  "services/workspace_web",
+  "services/finance_engine",
+  "services/mcp_gateway",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["**/migrations/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "RUF"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+mypy_path = ["packages/fbm_common/src"]
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", ".worktrees"]
+
