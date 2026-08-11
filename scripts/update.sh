@@ -40,7 +40,7 @@ FBM_IMAGE_TAG="$image_tag" "${compose[@]}" build workspace-web finance-engine mc
 FBM_IMAGE_TAG="$image_tag" "${compose[@]}" run --rm migrate
 FBM_IMAGE_TAG="$image_tag" "${compose[@]}" up -d --wait --wait-timeout 180 --remove-orphans
 FBM_IMAGE_TAG="$image_tag" "${compose[@]}" exec -T workspace-web \
-  python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5)"
+  python -c "import os, urllib.request; host=os.environ['FBM_ALLOWED_HOSTS'].split(',', 1)[0]; request=urllib.request.Request('http://127.0.0.1:8000/healthz', headers={'Host': host, 'X-Forwarded-Proto': 'https'}); urllib.request.urlopen(request, timeout=5)"
 
 jq -n --arg current "$image_tag" --arg previous "$previous_tag" \
   --arg updated_at "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \

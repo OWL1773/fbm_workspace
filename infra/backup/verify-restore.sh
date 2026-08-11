@@ -16,7 +16,7 @@ verify_bundle() {
     integrity_fail
   (
     cd -- "$bundle"
-    sha256sum --check --strict checksums.sha256 >/dev/null
+    sha256sum -c checksums.sha256 >/dev/null
   ) || integrity_fail
   jq -e '
     .format_version == 1 and

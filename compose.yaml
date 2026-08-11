@@ -64,6 +64,7 @@ services:
       dockerfile: services/workspace_web/Dockerfile
     environment:
       FBM_ENV: production
+      DJANGO_SETTINGS_MODULE: config.settings.production
       FBM_PUBLIC_ORIGIN: https://${FBM_DOMAIN:-fbm.internal}
       FBM_MCP_RESOURCE: https://${FBM_DOMAIN:-fbm.internal}/mcp
       FBM_ALLOWED_HOSTS: ${FBM_ALLOWED_HOSTS:-fbm.internal,finance.fbm.local}
@@ -108,7 +109,7 @@ services:
       finance-engine:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      test: ["CMD", "python", "-c", "import os, urllib.request; host=os.environ['FBM_ALLOWED_HOSTS'].split(',', 1)[0]; request=urllib.request.Request('http://127.0.0.1:8000/healthz', headers={'Host': host, 'X-Forwarded-Proto': 'https'}); urllib.request.urlopen(request, timeout=2)"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -403,6 +404,7 @@ services:
     command: ["python", "manage.py", "migrate", "--noinput"]
     environment:
       FBM_ENV: production
+      DJANGO_SETTINGS_MODULE: config.settings.production
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
       FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?FIELD_ENCRYPTION_KEY is required}
       WORKSPACE_DATABASE_URL: postgresql://fbm_migrator:${MIGRATOR_DB_PASSWORD:?MIGRATOR_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}

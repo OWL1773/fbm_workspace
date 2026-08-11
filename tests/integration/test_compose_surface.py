@@ -232,3 +232,27 @@ def test_object_store_clients_wait_for_private_bucket_provisioning() -> None:
         assert services[service_name]["depends_on"]["minio-init"]["condition"] == (
             "service_completed_successfully"
         )
+
+
+def test_django_management_services_use_production_settings() -> None:
+    services = _render_compose()["services"]
+
+    for service_name in ("workspace-web", "migrate"):
+        assert services[service_name]["environment"]["DJANGO_SETTINGS_MODULE"] == (
+            "config.settings.production"
+        )
+
+
+def test_workspace_healthcheck_uses_the_configured_tls_origin() -> None:
+    workspace = _render_compose()["services"]["workspace-web"]
+    health_command = " ".join(workspace["healthcheck"]["test"])
+
+    assert "FBM_ALLOWED_HOSTS" in health_command
+    assert "X-Forwarded-Proto" in health_command
+
+
+def test_update_healthcheck_uses_the_configured_tls_origin() -> None:
+    update_script = (PROJECT_ROOT / "scripts" / "update.sh").read_text()
+
+    assert "FBM_ALLOWED_HOSTS" in update_script
+    assert "X-Forwarded-Proto" in update_script

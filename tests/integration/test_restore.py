@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -81,6 +83,53 @@ def test_backup_bundle_and_offline_restore_verification_detect_tampering(tmp_pat
     )
     assert rejected.returncode != 0
     assert "integrity verification failed" in rejected.stderr
+
+
+@pytest.mark.integration
+def test_backup_image_can_verify_a_bundle() -> None:
+    image = os.environ.get("FBM_TEST_BACKUP_IMAGE")
+    if not image:
+        pytest.skip("set FBM_TEST_BACKUP_IMAGE to exercise the built backup image")
+    docker = shutil.which("docker")
+    if docker is None:
+        pytest.skip("docker is required to exercise the built backup image")
+
+    cache_dir = PROJECT_ROOT / ".pytest_cache"
+    cache_dir.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="backup-image-", dir=cache_dir) as runtime:
+        runtime_path = Path(runtime)
+        source = _synthetic_source(runtime_path)
+        bundle = runtime_path / "bundle"
+        subprocess.run(  # noqa: S603 - fixed repository script with synthetic paths
+            [str(BACKUP), "--test-source", str(source), "--test-output", str(bundle)],
+            cwd=PROJECT_ROOT,
+            env=os.environ | {"FBM_BACKUP_TEST_MODE": "1"},
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+        verified = subprocess.run(  # noqa: S603 - fixed Docker argv and synthetic mount
+            [
+                docker,
+                "run",
+                "--rm",
+                "--user",
+                f"{os.getuid()}:{os.getgid()}",
+                "-v",
+                f"{bundle}:/bundle:ro",
+                image,
+                "/opt/fbm/verify-restore.sh",
+                "--bundle-dir",
+                "/bundle",
+            ],
+            cwd=PROJECT_ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+    assert verified.returncode == 0, verified.stderr
 
 
 @pytest.mark.integration
