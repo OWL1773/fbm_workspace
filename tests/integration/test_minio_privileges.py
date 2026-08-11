@@ -43,3 +43,19 @@ def test_export_key_cannot_access_attachment_bucket() -> None:
         client.get_object(Bucket="fbm-attachments", Key="integration/workspace")
 
     assert denied.value.response["Error"]["Code"] == "AccessDenied"
+
+
+def test_download_key_can_read_but_cannot_write_export_artifacts() -> None:
+    exporter = _client("FBM_TEST_MINIO_EXPORT_ACCESS_KEY", "FBM_TEST_MINIO_EXPORT_SECRET_KEY")
+    downloader = _client(
+        "FBM_TEST_MINIO_DOWNLOAD_ACCESS_KEY", "FBM_TEST_MINIO_DOWNLOAD_SECRET_KEY"
+    )
+    key = "integration/download-only"
+    exporter.put_object(Bucket="fbm-exports", Key=key, Body=b"approved")
+
+    response = downloader.get_object(Bucket="fbm-exports", Key=key)
+    assert response["Body"].read() == b"approved"
+    with pytest.raises(ClientError) as denied:
+        downloader.put_object(Bucket="fbm-exports", Key="integration/forbidden", Body=b"no")
+
+    assert denied.value.response["Error"]["Code"] == "AccessDenied"

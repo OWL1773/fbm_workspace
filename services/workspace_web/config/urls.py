@@ -1,5 +1,6 @@
 from apps.catalog.api import dataset_list, query_dataset, query_job_detail
 from apps.estimates.api import create_estimate
+from apps.exports.api import create_export, export_status, issue_download_grant
 from apps.security.views import healthz
 from django.urls import include, path
 from django.views.decorators.cache import never_cache
@@ -12,9 +13,18 @@ urlpatterns = [
     path("api/v1/catalog/datasets/", dataset_list, name="catalog-dataset-list"),
     path("api/v1/catalog/query/", query_dataset, name="catalog-query"),
     path("api/v1/catalog/jobs/<uuid:job_id>/", query_job_detail, name="catalog-query-job"),
+    path("api/v1/exports/", create_export, name="export-create"),
+    path("api/v1/exports/<uuid:export_id>/", export_status, name="export-status"),
+    path(
+        "api/v1/exports/<uuid:export_id>/download-grant/",
+        issue_download_grant,
+        name="export-download-grant",
+    ),
     path("files/", include("apps.files.urls")),
     path("security-center/", include("apps.security_center.urls")),
     path("data/", include("apps.catalog.urls")),
     path("finance/", include("apps.estimates.urls")),
+    path("finance/exports/", include("apps.exports.finance_urls")),
+    path("exports/", include("apps.exports.urls")),
     path("", include("apps.workspace.urls")),
 ]

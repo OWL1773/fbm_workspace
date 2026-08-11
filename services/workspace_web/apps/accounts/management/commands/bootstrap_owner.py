@@ -50,6 +50,8 @@ class Command(BaseCommand):
                 "dataset.metadata",
                 "dataset.preview",
                 "dataset.query",
+                "dataset.export",
+                "export.approve",
             )
         }
         roles["OWNER"].permissions.set(required.values())
@@ -61,6 +63,7 @@ class Command(BaseCommand):
                 required["dataset.metadata"],
                 required["dataset.preview"],
                 required["dataset.query"],
+                required["dataset.export"],
             )
         )
         roles["AUDITOR"].permissions.clear()
@@ -71,6 +74,7 @@ class Command(BaseCommand):
                 required["dataset.metadata"],
                 required["dataset.preview"],
                 required["dataset.query"],
+                required["dataset.export"],
             )
         )
         owner = roles["OWNER"]

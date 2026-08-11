@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.catalog",
     "apps.estimates",
+    "apps.exports",
     "apps.files",
     "apps.security",
     "apps.security_center",
@@ -121,6 +122,11 @@ MINIO_ENDPOINT = os.environ.get("MINIO_ENDPOINT", "http://minio:9000")
 MINIO_ACCESS_KEY = os.environ.get("MINIO_ACCESS_KEY", "")
 MINIO_SECRET_KEY = os.environ.get("MINIO_SECRET_KEY", "")
 MINIO_ATTACHMENTS_BUCKET = os.environ.get("MINIO_ATTACHMENTS_BUCKET", "fbm-attachments")
+MINIO_EXPORTS_BUCKET = os.environ.get("MINIO_EXPORTS_BUCKET", "fbm-exports")
+MINIO_EXPORT_ACCESS_KEY = os.environ.get("MINIO_EXPORT_ACCESS_KEY", "")
+MINIO_EXPORT_SECRET_KEY = os.environ.get("MINIO_EXPORT_SECRET_KEY", "")
+MINIO_EXPORT_DOWNLOAD_ACCESS_KEY = os.environ.get("MINIO_EXPORT_DOWNLOAD_ACCESS_KEY", "")
+MINIO_EXPORT_DOWNLOAD_SECRET_KEY = os.environ.get("MINIO_EXPORT_DOWNLOAD_SECRET_KEY", "")
 CLAMAV_HOST = os.environ.get("CLAMAV_HOST", "clamav")
 CLAMAV_PORT = int(os.environ.get("CLAMAV_PORT", "3310"))
 FINANCE_ENGINE_URL = os.environ.get("FINANCE_ENGINE_URL", "http://finance-engine:8001")
@@ -133,5 +139,6 @@ DATA_SOURCE_SECRET_ROOT = os.environ.get(
 )
 CELERY_TASK_ROUTES = {
     "apps.catalog.tasks.run_query_job": {"queue": "queries"},
+    "apps.exports.tasks.generate_export_artifact": {"queue": "exports"},
     "apps.files.tasks.scan_attachment_task": {"queue": "security"},
 }

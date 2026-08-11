@@ -78,6 +78,18 @@ def activate_emergency_lock(
     affected.update(access_revoked_at=now)
     UserSession.objects.filter(revoked_at__isnull=True).update(revoked_at=now)
     SensitiveSession.objects.filter(revoked_at__isnull=True).update(revoked_at=now)
+    from apps.exports.models import DownloadGrant, ExportRequest
+
+    ExportRequest.objects.filter(
+        status__in=(
+            ExportRequest.Status.PENDING_APPROVAL,
+            ExportRequest.Status.APPROVED,
+            ExportRequest.Status.PROCESSING,
+        )
+    ).update(status=ExportRequest.Status.CANCELLED, error_code="EMERGENCY_LOCK")
+    DownloadGrant.objects.filter(used_at__isnull=True, revoked_at__isnull=True).update(
+        revoked_at=now
+    )
     ProjectPermission.objects.all().delete()
     DatasetPermission.objects.all().delete()
     _record(

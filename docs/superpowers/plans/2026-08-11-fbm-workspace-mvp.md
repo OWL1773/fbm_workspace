@@ -282,12 +282,12 @@ def approve_export(owner: User, request_id: UUID, version: int, constraints: App
 def consume_download_grant(actor: User, token: str) -> ExportArtifact: ...
 ```
 
-- [ ] **Step 1: Write failing formula-injection tests covering `=`, `+`, `-`, `@`, tab and carriage-return prefixes for CSV/XLSX cells.**
-- [ ] **Step 2: Write failing policy, approval-race, foreign-export, expired/reused grant and blocked-user tests.**
-- [ ] **Step 3: Implement policy decisions, hourly/daily/concurrency/row/byte limits and transactional owner approval with `select_for_update` plus version check.**
-- [ ] **Step 4: Implement Celery artifact generation for CSV/XLSX/JSONL/ZIP, visible manifest metadata, checksum and private MinIO object.**
-- [ ] **Step 5: Implement random hashed DownloadGrant and atomic application-proxied streaming with immediate authorization and one-use semantics.**
-- [ ] **Step 6: Run export tests and worker integration; commit `feat: add controlled export gateway`.**
+- [x] **Step 1: Write failing formula-injection tests covering `=`, `+`, `-`, `@`, tab and carriage-return prefixes for CSV/XLSX cells.**
+- [x] **Step 2: Write failing policy, approval-race, foreign-export, expired/reused grant and blocked-user tests.**
+- [x] **Step 3: Implement policy decisions, hourly/daily/concurrency/row/byte limits and transactional owner approval with `select_for_update` plus version check.**
+- [x] **Step 4: Implement Celery artifact generation for CSV/XLSX/JSONL/ZIP, visible manifest metadata, checksum and private MinIO object.**
+- [x] **Step 5: Implement random hashed DownloadGrant and atomic application-proxied streaming with immediate authorization and one-use semantics.**
+- [x] **Step 6: Run export tests and worker integration; commit `feat: add controlled export gateway`.**
 
 ### Task 9: OAuth-protected MCP Gateway and Codex workflows
 

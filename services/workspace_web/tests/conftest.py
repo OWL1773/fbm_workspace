@@ -17,6 +17,8 @@ def roles(db):
             "dataset.metadata",
             "dataset.preview",
             "dataset.query",
+            "dataset.export",
+            "export.approve",
         )
     }
     owner = Role.objects.create(code="OWNER", name="Владелец", rank=100)
@@ -30,6 +32,7 @@ def roles(db):
             permissions["dataset.metadata"],
             permissions["dataset.preview"],
             permissions["dataset.query"],
+            permissions["dataset.export"],
         ]
     )
     member = Role.objects.create(code="MEMBER", name="Участник", rank=20)
@@ -40,6 +43,7 @@ def roles(db):
             permissions["dataset.metadata"],
             permissions["dataset.preview"],
             permissions["dataset.query"],
+            permissions["dataset.export"],
         ]
     )
     return {"owner": owner, "admin": admin, "member": member, "permissions": permissions}
