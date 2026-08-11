@@ -34,6 +34,14 @@ async def test_guard_blocks_private_response_without_echoing_payload(caplog) -> 
         assert canary not in combined
 
 
+def test_response_guard_distinguishes_legal_rate_from_personal_compensation() -> None:
+    from services.mcp_gateway.app.tool_guard import _response_is_safe
+
+    assert _response_is_safe({"snippet": "Процентная ставка НДС составляет 5%."})
+    assert not _response_is_safe({"snippet": "Персональная ставка сотрудника — 5000 руб."})
+    assert not _response_is_safe({"snippet": "Зарплата руководителя — 500000 руб."})
+
+
 def test_mcp_tool_names_and_schemas_have_no_raw_access_surface() -> None:
     from services.mcp_gateway.app.main import build_server
 

@@ -13,6 +13,7 @@ from django.db import connections, transaction
 from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
+from fbm_common.redaction import contains_personal_compensation
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from apps.accounts.models import User
@@ -488,8 +489,8 @@ def _safe_response(value: object) -> bool:
         elif isinstance(item, str):
             lowered = item.casefold()
             if any(
-                marker in lowered for marker in ("salary-canary", "rate-canary", "зарплат", "ставк")
-            ):
+                marker in lowered for marker in ("salary-canary", "rate-canary", "зарплат")
+            ) or contains_personal_compensation(lowered):
                 return False
         return True
 

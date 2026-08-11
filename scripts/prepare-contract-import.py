@@ -31,7 +31,9 @@ MAX_UNCOMPRESSED = 250 * 1024 * 1024
 MAX_COMPRESSION_RATIO = 100
 MAX_NESTED_DEPTH = 2
 RESTRICTED_PATTERN = re.compile(
-    r"(?:зарплат|оклад|индивидуальн\w*\s+ставк|персональн\w*\s+ставк)", re.IGNORECASE
+    r"(?:зарплат\w*|оклад\w*|(?:индивидуальн|персональн|часов)\w*\s+ставк\w*|"
+    r"ставк\w*(?:\s+\S+){0,3}\s+(?:сотрудник|работник|руководител|директор)\w*)",
+    re.IGNORECASE,
 )
 
 

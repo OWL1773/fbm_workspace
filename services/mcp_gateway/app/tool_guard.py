@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
+from fbm_common.redaction import contains_personal_compensation
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
@@ -27,7 +28,6 @@ FORBIDDEN_RESPONSE_MARKERS = (
     "raw_sql",
     "rate-canary",
     "зарплат",
-    "ставк",
 )
 
 
@@ -99,7 +99,9 @@ def _encoded(value: object) -> bytes:
 
 def _response_is_safe(value: object) -> bool:
     serialized = _encoded(value).decode("utf-8").casefold()
-    return not any(marker in serialized for marker in FORBIDDEN_RESPONSE_MARKERS)
+    return not any(
+        marker in serialized for marker in FORBIDDEN_RESPONSE_MARKERS
+    ) and not contains_personal_compensation(serialized)
 
 
 class ToolGuard:

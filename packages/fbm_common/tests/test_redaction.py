@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from fbm_common.redaction import redact_mapping
+from fbm_common.redaction import contains_personal_compensation, redact_mapping
 
 
 def test_redact_mapping_removes_nested_sensitive_values_without_mutating_input() -> None:
@@ -46,3 +46,8 @@ def test_redact_mapping_neutralizes_log_injection_in_allowed_strings() -> None:
         "rate_limit": 20,
     }
 
+
+def test_personal_compensation_detection_does_not_block_legal_rates() -> None:
+    assert contains_personal_compensation("Персональная ставка сотрудника — 5000 руб.")
+    assert contains_personal_compensation("Оклад руководителя — 500000 руб.")
+    assert not contains_personal_compensation("Процентная ставка НДС составляет 5%.")

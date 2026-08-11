@@ -173,6 +173,14 @@ def test_internal_endpoint_rejects_unknown_tools_and_missing_service_auth(
     assert _call(client, member.id, "fbm_query_dataset", {"sql": "select 1"}).status_code == 400
 
 
+def test_internal_response_guard_distinguishes_legal_rate_from_personal_compensation() -> None:
+    from apps.oauth.internal_api import _safe_response
+
+    assert _safe_response({"snippet": "Процентная ставка НДС составляет 5%."})
+    assert not _safe_response({"snippet": "Индивидуальная ставка сотрудника — 5000 руб."})
+    assert not _safe_response({"snippet": "Оклад руководителя — 500000 руб."})
+
+
 def test_contract_search_is_bounded_permission_aware_and_audited(
     client, roles, monkeypatch
 ) -> None:

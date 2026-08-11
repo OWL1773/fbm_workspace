@@ -9,6 +9,11 @@ from typing import Final
 REDACTED: Final = "[REDACTED]"
 SENSITIVE_KEYS: Final = frozenset({"password", "token", "salary", "rate", "secret"})
 _KEY_SEPARATOR = re.compile(r"[^a-z0-9]+")
+_PERSONAL_COMPENSATION = re.compile(
+    r"(?:зарплат\w*|оклад\w*|(?:индивидуальн|персональн|часов)\w*\s+ставк\w*|"
+    r"ставк\w*(?:\s+\S+){0,3}\s+(?:сотрудник|работник|руководител|директор)\w*)",
+    re.IGNORECASE,
+)
 
 
 def _is_sensitive_key(key: str) -> bool:
@@ -39,3 +44,8 @@ def redact_mapping(value: Mapping[str, object]) -> dict[str, object]:
         for key, item in value.items()
     }
 
+
+def contains_personal_compensation(value: str) -> bool:
+    """Detect personal compensation wording without blocking ordinary contractual rates."""
+
+    return _PERSONAL_COMPENSATION.search(value) is not None
