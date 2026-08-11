@@ -12,6 +12,7 @@ async def test_verifier_uses_internal_introspection_and_resource_binding() -> No
 
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.headers["Authorization"] == "Bearer service-secret"
+        assert request.headers["X-Forwarded-Proto"] == "https"
         assert b"raw-access-token" in request.content
         return httpx.Response(
             200,

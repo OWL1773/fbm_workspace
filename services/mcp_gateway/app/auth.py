@@ -62,7 +62,10 @@ class FbmTokenVerifier(TokenVerifier):
             ) as client:
                 response = await client.post(
                     self._introspection_url,
-                    headers={"Authorization": f"Bearer {self._service_token}"},
+                    headers={
+                        "Authorization": f"Bearer {self._service_token}",
+                        "X-Forwarded-Proto": "https",
+                    },
                     data={"token": token},
                 )
             if response.status_code != 200:
