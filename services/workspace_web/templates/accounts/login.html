@@ -5,6 +5,7 @@
 <body><main class="auth-layout"><section class="auth-card"><a class="brand" href="/">FBM</a><p class="eyebrow">Личное рабочее пространство</p><h1>Вход</h1><p>Используйте только свою учётную запись.</p>
 {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
 <form method="post" action="{% url 'accounts:login' %}">{% csrf_token %}
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 <label for="email">Электронная почта</label><input id="email" type="email" name="email" autocomplete="username" required>
 <label for="password">Пароль</label><input id="password" type="password" name="password" autocomplete="current-password" required>
 <button class="button" type="submit">Войти</button></form></section></main></body></html>

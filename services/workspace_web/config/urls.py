@@ -1,12 +1,22 @@
 from apps.catalog.api import dataset_list, query_dataset, query_job_detail
 from apps.estimates.api import create_estimate
 from apps.exports.api import create_export, export_status, issue_download_grant
+from apps.oauth.internal_api import execute_mcp_tool
+from apps.oauth.views import authorization_server_metadata, introspect_view
 from apps.security.views import healthz
 from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
 urlpatterns = [
     path("healthz", never_cache(healthz), name="healthz"),
+    path(
+        ".well-known/oauth-authorization-server",
+        authorization_server_metadata,
+        name="oauth-server-metadata",
+    ),
+    path("internal/v1/oauth/introspect/", introspect_view, name="oauth-introspect"),
+    path("internal/v1/mcp/execute/", execute_mcp_tool, name="mcp-internal-execute"),
+    path("oauth/", include("apps.oauth.urls")),
     path("auth/", include("apps.accounts.urls")),
     path("api/v1/", include("apps.workspace.api.urls")),
     path("api/v1/estimates/", create_estimate, name="estimate-create"),

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Подключения Codex · FBM{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">Безопасность</p>
+  <h1>Подключения Codex</h1>
+  <p>Основной способ — OAuth через кнопку «Authenticate» в Codex. Персональный токен нужен только как аварийный вариант.</p>
+  {% if raw_token_once %}
+    <div class="notice warning"><strong>Скопируйте сейчас — повторно токен не показывается.</strong><pre>{{ raw_token_once }}</pre></div>
+  {% endif %}
+  {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
+  <form method="post" action="{% url 'oauth:personal-token-create' %}">
+    {% csrf_token %}
+    <label>Название <input name="name" value="Codex fallback" maxlength="160"></label>
+    <label><input type="checkbox" name="scope" value="mcp:read" checked> Чтение</label>
+    <label><input type="checkbox" name="scope" value="mcp:write"> Изменения</label>
+    {% if request.user.role.code == 'OWNER' %}<label><input type="checkbox" name="scope" value="mcp:owner"> Управление</label>{% endif %}
+    <button type="submit">Создать персональный токен</button>
+  </form>
+  <h2>Активные и прошлые подключения</h2>
+  <table>
+    <thead><tr><th>Имя</th><th>Префикс</th><th>Создан</th><th>Истекает</th><th></th></tr></thead>
+    <tbody>
+    {% for token in tokens %}
+      <tr><td>{{ token.name|default:token.client.name }}</td><td>{{ token.token_prefix }}</td><td>{{ token.created_at }}</td><td>{{ token.expires_at }}</td><td>{% if not token.revoked_at %}<form method="post" action="{% url 'oauth:connection-revoke' token.id %}">{% csrf_token %}<button type="submit">Отозвать</button></form>{% else %}Отозван{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5">Подключений пока нет</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

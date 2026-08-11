@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "apps.estimates",
     "apps.exports",
     "apps.files",
+    "apps.oauth",
     "apps.security",
     "apps.security_center",
     "apps.workspace",
@@ -114,6 +115,18 @@ FBM_MFA_CHALLENGE_ATTEMPTS = 5
 FBM_AUTH_FAILURE_LIMIT = 5
 FBM_AUTH_FAILURE_WINDOW_SECONDS = 5 * 60
 FBM_FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
+FBM_PUBLIC_ORIGIN = os.environ.get("FBM_PUBLIC_ORIGIN", "https://fbm.internal").rstrip("/")
+FBM_MCP_RESOURCE = os.environ.get("FBM_MCP_RESOURCE", f"{FBM_PUBLIC_ORIGIN}/mcp").rstrip("/")
+FBM_OAUTH_ALLOWED_REDIRECT_ORIGINS = [
+    origin.rstrip("/")
+    for origin in os.environ.get("FBM_OAUTH_ALLOWED_REDIRECT_ORIGINS", "").split(",")
+    if origin
+]
+FBM_OAUTH_ACCESS_SECONDS = 60 * 60
+FBM_OAUTH_REFRESH_SECONDS = 30 * 24 * 60 * 60
+MCP_INTERNAL_TOKEN_FILE = os.environ.get(
+    "MCP_INTERNAL_TOKEN_FILE", "/run/secrets/mcp_internal_token"
+)
 FBM_UPLOAD_MAX_BYTES = 25 * 1024 * 1024
 FBM_ZIP_MAX_FILES = 1_000
 FBM_ZIP_MAX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024

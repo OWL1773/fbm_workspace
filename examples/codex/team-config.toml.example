@@ -1,0 +1,29 @@
+# Персональный профиль сотрудника. Секретов здесь нет.
+[mcp_servers.fbm]
+url = "https://fbm.internal/mcp"
+auth = "oauth"
+oauth_resource = "https://fbm.internal/mcp"
+scopes = ["mcp:read", "mcp:write"]
+required = true
+default_tools_approval_mode = "auto"
+enabled_tools = [
+  "fbm_list_projects",
+  "fbm_get_project",
+  "fbm_list_datasets",
+  "fbm_query_dataset",
+  "fbm_get_product_cost_summary",
+  "fbm_get_export_status",
+  "fbm_create_task",
+  "fbm_add_task_comment",
+  "fbm_request_export",
+]
+tool_timeout_sec = 60
+
+[mcp_servers.fbm.tools.fbm_create_task]
+approval_mode = "prompt"
+
+[mcp_servers.fbm.tools.fbm_add_task_comment]
+approval_mode = "prompt"
+
+[mcp_servers.fbm.tools.fbm_request_export]
+approval_mode = "prompt"

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from uuid import UUID
 
 from django.db import connections, transaction
 from django.utils import timezone
@@ -89,8 +90,7 @@ def _authorized_dataset(actor: User, plan: QueryPlan) -> Dataset:
     current_fields = {
         field.name: field
         for field in dataset.fields.filter(
-            name__in=[item.name for item in plan.projections]
-            + [item.name for item in plan.filters]
+            name__in=[item.name for item in plan.projections] + [item.name for item in plan.filters]
         )
     }
     from .permissions import field_is_allowed
@@ -117,11 +117,7 @@ def _authorized_dataset(actor: User, plan: QueryPlan) -> Dataset:
             raise QueryDenied("field unavailable")
     for order_item in plan.order_by:
         field = current_fields.get(order_item.name)
-        if (
-            field is None
-            or not field.sortable
-            or not field_is_allowed(actor, dataset, field)
-        ):
+        if field is None or not field.sortable or not field_is_allowed(actor, dataset, field):
             raise QueryDenied("order field unavailable")
     return dataset
 
@@ -133,9 +129,11 @@ def execute_plan(
     audit_sink: AuditSink | None = None,
     force_sync: bool = False,
     session_id: str = "",
+    actor_channel: ActorChannel = ActorChannel.API,
+    correlation_id: UUID | None = None,
 ) -> QueryResult:
     dataset = _authorized_dataset(actor, plan)
-    correlation_id = new_correlation_id()
+    event_correlation_id = correlation_id or new_correlation_id()
     if plan.execution_mode == "ASYNC" and not force_sync:
         job = QueryJob.objects.create(
             actor=actor,
@@ -149,12 +147,12 @@ def execute_plan(
         _record(
             AuditEventInput(
                 actor_user_id=actor.id,
-                actor_channel=ActorChannel.API,
+                actor_channel=actor_channel,
                 action="dataset.query.queued",
                 resource_type="query_job",
                 resource_id=job.id,
                 status=EventStatus.SUCCESS,
-                correlation_id=correlation_id,
+                correlation_id=event_correlation_id,
                 metadata={
                     "query_fingerprint": plan.query_hash,
                     "row_count": 0,
@@ -179,12 +177,12 @@ def execute_plan(
     _record(
         AuditEventInput(
             actor_user_id=actor.id,
-            actor_channel=ActorChannel.API,
+            actor_channel=actor_channel,
             action="dataset.query.executed",
             resource_type="dataset",
             resource_id=dataset.id,
             status=EventStatus.SUCCESS,
-            correlation_id=correlation_id,
+            correlation_id=event_correlation_id,
             metadata={
                 "query_fingerprint": plan.query_hash,
                 "row_count": result.row_count,

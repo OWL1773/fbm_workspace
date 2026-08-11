@@ -52,6 +52,8 @@ services:
       dockerfile: services/workspace_web/Dockerfile
     environment:
       FBM_ENV: production
+      FBM_PUBLIC_ORIGIN: https://${FBM_DOMAIN:-fbm.internal}
+      FBM_MCP_RESOURCE: https://${FBM_DOMAIN:-fbm.internal}/mcp
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
       FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?FIELD_ENCRYPTION_KEY is required}
       WORKSPACE_DATABASE_URL: postgresql://fbm_workspace:${WORKSPACE_DB_PASSWORD:?WORKSPACE_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
@@ -59,6 +61,7 @@ services:
       AUDIT_READER_DATABASE_URL: postgresql://fbm_audit_reader:${AUDIT_READER_DB_PASSWORD:?AUDIT_READER_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
       FINANCE_ENGINE_URL: http://finance-engine:8001
       FINANCE_INTERNAL_TOKEN_FILE: /run/secrets/finance_internal_token
+      MCP_INTERNAL_TOKEN_FILE: /run/secrets/mcp_internal_token
       DATA_SOURCE_SECRET_ROOT: /run/secrets/data-sources
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
       MINIO_ENDPOINT: http://minio:9000
@@ -68,6 +71,7 @@ services:
       MINIO_EXPORT_DOWNLOAD_SECRET_KEY: ${MINIO_DOWNLOAD_SECRET_KEY:?MINIO_DOWNLOAD_SECRET_KEY is required}
     secrets:
       - finance_internal_token
+      - mcp_internal_token
     volumes:
       - ${DATA_SOURCE_SECRETS_PATH:-./secrets/data-sources}:/run/secrets/data-sources:ro
     networks:
@@ -192,6 +196,9 @@ services:
       FBM_ENV: production
       FBM_PUBLIC_ORIGIN: https://${FBM_DOMAIN:-fbm.internal}
       WORKSPACE_INTERNAL_URL: http://workspace-web:8000/internal/v1
+      MCP_INTERNAL_TOKEN_FILE: /run/secrets/mcp_internal_token
+    secrets:
+      - mcp_internal_token
     networks:
       - app
     depends_on:
@@ -375,3 +382,5 @@ secrets:
     file: ${FINANCE_MASTER_KEY_PATH:-./secrets/finance_master_key}
   finance_internal_token:
     file: ${FINANCE_INTERNAL_TOKEN_PATH:-./secrets/finance_internal_token}
+  mcp_internal_token:
+    file: ${MCP_INTERNAL_TOKEN_PATH:-./secrets/mcp_internal_token}

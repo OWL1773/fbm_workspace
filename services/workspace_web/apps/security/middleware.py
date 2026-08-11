@@ -53,6 +53,8 @@ class SensitiveNoStoreMiddleware:
         "/auth/invitations",
         "/auth/mfa",
         "/auth/step-up",
+        "/oauth",
+        "/.well-known/oauth",
     )
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:

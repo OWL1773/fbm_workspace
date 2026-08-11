@@ -1,0 +1,60 @@
+from __future__ import annotations
+
+import json
+from uuid import uuid4
+
+import pytest
+
+PRIVATE_CANARIES = ("SALARY-CANARY-111", "RATE-CANARY-222", "876543.21")
+
+
+class LeakingClient:
+    async def execute(self, **kwargs):
+        del kwargs
+        return {"result": {"salary": PRIVATE_CANARIES[0], "cost_min": "950000"}}
+
+
+@pytest.mark.asyncio
+async def test_guard_blocks_private_response_without_echoing_payload(caplog) -> None:
+    from services.mcp_gateway.app.tool_guard import ActorContext, ToolDenied, ToolGuard
+
+    guard = ToolGuard(client=LeakingClient())
+    actor = ActorContext(
+        user_id=uuid4(), client_id="codex", scopes=frozenset({"mcp:read", "mcp:owner"})
+    )
+    with pytest.raises(ToolDenied) as caught:
+        await guard.invoke(
+            "fbm_get_product_cost_summary",
+            actor=actor,
+            arguments={"product_id": str(uuid4()), "period": "2026-07-01"},
+        )
+    combined = str(caught.value) + caplog.text
+    assert "безопасности" in str(caught.value)
+    for canary in PRIVATE_CANARIES:
+        assert canary not in combined
+
+
+def test_mcp_tool_names_and_schemas_have_no_raw_access_surface() -> None:
+    from services.mcp_gateway.app.main import build_server
+
+    server = build_server(service_token="test-secret", public_origin="https://fbm.internal")
+    tools = server._tool_manager.list_tools()
+    serialized = json.dumps(
+        [
+            {"name": tool.name, "description": tool.description, "schema": tool.parameters}
+            for tool in tools
+        ],
+        ensure_ascii=False,
+    ).casefold()
+    for forbidden in (
+        "salary",
+        "ставк",
+        "rate",
+        "exact_cost",
+        "sql",
+        "shell",
+        "filesystem",
+        "download_token",
+        "object_key",
+    ):
+        assert forbidden not in serialized

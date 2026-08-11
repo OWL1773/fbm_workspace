@@ -17,6 +17,7 @@
       <nav>
         <a href="{% url 'workspace:dashboard' %}">Обзор</a>
         <a href="{% url 'workspace:project-list' %}">Проекты</a>
+        <a href="{% url 'oauth:connections' %}">Codex</a>
       </nav>
       {% if request.user.is_authenticated %}
         <p class="sidebar-user">{{ request.user.display_name|default:request.user.email }}</p>

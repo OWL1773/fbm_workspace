@@ -38,10 +38,12 @@ def request_team_estimate(
     period: date,
     client: FinanceClient | None = None,
     audit_sink: AuditSink | None = None,
+    actor_channel: ActorChannel = ActorChannel.API,
+    correlation_id: UUID | None = None,
 ) -> Estimate:
     if not authorize(actor, "finance.summary", None).allowed:
         raise PermissionDenied("finance summary denied")
-    correlation_id = new_correlation_id()
+    event_correlation_id = correlation_id or new_correlation_id()
     finance = client or default_finance_client()
     try:
         result = finance.calculate_team(
@@ -52,11 +54,11 @@ def request_team_estimate(
     except FinanceRateLimited:
         event = AuditEventInput(
             actor_user_id=actor.id,
-            actor_channel=ActorChannel.API,
+            actor_channel=actor_channel,
             action="finance.differential_probe",
             resource_type="estimate",
             status=EventStatus.DENIED,
-            correlation_id=correlation_id,
+            correlation_id=event_correlation_id,
             metadata={"product_id": str(product_id), "period": period.isoformat()},
         )
         _record(event, audit_sink)
@@ -86,12 +88,12 @@ def request_team_estimate(
     _record(
         AuditEventInput(
             actor_user_id=actor.id,
-            actor_channel=ActorChannel.API,
+            actor_channel=actor_channel,
             action="finance.summary.viewed",
             resource_type="estimate",
             resource_id=estimate.id,
             status=EventStatus.SUCCESS,
-            correlation_id=correlation_id,
+            correlation_id=event_correlation_id,
             metadata={
                 "estimate_id": str(estimate.finance_snapshot_id),
                 "product_id": str(summary.product_id),

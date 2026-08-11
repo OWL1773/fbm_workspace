@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from uuid import UUID
 
 from django.core.exceptions import PermissionDenied
 from django.db import connections, transaction
@@ -60,7 +61,12 @@ def evaluate_security_rules(event: AuditEventInput) -> list[SecurityAlert]:
 
 @transaction.atomic
 def activate_emergency_lock(
-    actor: User, *, reason: str, audit_sink: AuditSink | None = None
+    actor: User,
+    *,
+    reason: str,
+    audit_sink: AuditSink | None = None,
+    actor_channel: ActorChannel = ActorChannel.WEB,
+    correlation_id: UUID | None = None,
 ) -> EmergencyLock:
     if actor.role.code != "OWNER" or not actor.is_active:
         raise PermissionDenied("owner role required")
@@ -78,6 +84,11 @@ def activate_emergency_lock(
     affected.update(access_revoked_at=now)
     UserSession.objects.filter(revoked_at__isnull=True).update(revoked_at=now)
     SensitiveSession.objects.filter(revoked_at__isnull=True).update(revoked_at=now)
+    from apps.oauth.models import OAuthAccessToken, OAuthRefreshToken, OAuthTokenFamily
+
+    OAuthAccessToken.objects.filter(revoked_at__isnull=True).update(revoked_at=now)
+    OAuthRefreshToken.objects.filter(revoked_at__isnull=True).update(revoked_at=now)
+    OAuthTokenFamily.objects.filter(revoked_at__isnull=True).update(revoked_at=now)
     from apps.exports.models import DownloadGrant, ExportRequest
 
     ExportRequest.objects.filter(
@@ -95,11 +106,11 @@ def activate_emergency_lock(
     _record(
         AuditEventInput(
             actor_user_id=actor.id,
-            actor_channel=ActorChannel.WEB,
+            actor_channel=actor_channel,
             action="security.emergency_lock.activated",
             resource_type="workspace",
             status=EventStatus.SUCCESS,
-            correlation_id=new_correlation_id(),
+            correlation_id=correlation_id or new_correlation_id(),
             metadata={"affected_users": affected_count},
         ),
         audit_sink,
@@ -109,7 +120,11 @@ def activate_emergency_lock(
 
 @transaction.atomic
 def release_emergency_lock(
-    actor: User, *, audit_sink: AuditSink | None = None
+    actor: User,
+    *,
+    audit_sink: AuditSink | None = None,
+    actor_channel: ActorChannel = ActorChannel.WEB,
+    correlation_id: UUID | None = None,
 ) -> EmergencyLock:
     if actor.role.code != "OWNER" or not actor.is_active:
         raise PermissionDenied("owner role required")
@@ -121,11 +136,11 @@ def release_emergency_lock(
     _record(
         AuditEventInput(
             actor_user_id=actor.id,
-            actor_channel=ActorChannel.WEB,
+            actor_channel=actor_channel,
             action="security.emergency_lock.released",
             resource_type="workspace",
             status=EventStatus.SUCCESS,
-            correlation_id=new_correlation_id(),
+            correlation_id=correlation_id or new_correlation_id(),
         ),
         audit_sink,
     )

@@ -85,6 +85,34 @@ def test_finance_internal_token_is_file_mounted_only_to_boundary_services() -> N
         assert "FINANCE_INTERNAL_TOKEN_FILE" not in services[service_name].get("environment", {})
 
 
+def test_mcp_internal_token_is_file_mounted_only_to_gateway_boundary() -> None:
+    services = _render_compose()["services"]
+
+    for service_name in ("workspace-web", "mcp-gateway"):
+        assert services[service_name]["environment"]["MCP_INTERNAL_TOKEN_FILE"] == (
+            "/run/secrets/mcp_internal_token"
+        )
+        assert {secret["source"] for secret in services[service_name]["secrets"]} >= {
+            "mcp_internal_token"
+        }
+    for service_name in (
+        "finance-engine",
+        "security-worker",
+        "query-worker",
+        "export-worker",
+    ):
+        assert "MCP_INTERNAL_TOKEN_FILE" not in services[service_name].get("environment", {})
+
+
+def test_caddy_hides_internal_api_and_routes_oauth_resource_metadata() -> None:
+    caddyfile = (PROJECT_ROOT / "infra/caddy/Caddyfile").read_text()
+
+    assert "@internal path /internal /internal/*" in caddyfile
+    assert "respond @internal 404" in caddyfile
+    assert "handle /.well-known/oauth-protected-resource*" in caddyfile
+    assert "reverse_proxy mcp-gateway:8002" in caddyfile
+
+
 def test_production_services_never_mount_docker_socket() -> None:
     config = _render_compose()
 

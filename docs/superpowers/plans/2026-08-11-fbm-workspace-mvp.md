@@ -309,12 +309,12 @@ async def fbm_query_dataset(query: SemanticQuery, ctx: Context) -> QueryResult: 
 async def fbm_get_product_cost_summary(product_id: UUID, period: date, ctx: Context) -> TeamCostSummary: ...
 ```
 
-- [ ] **Step 1: Write failing OAuth tests for PKCE, redirect allowlist, opaque token hashing, refresh rotation/reuse detection, scopes, expiry and immediate revocation.**
-- [ ] **Step 2: Implement the authorization server, user-facing MCP connection/token management page and revocation flow in Django, plus MCP SDK 2.x resource-server verifier with RFC 9728 metadata and strict Origin validation.**
-- [ ] **Step 3: Implement typed internal API client and central tool guard for scope, object permission, input/response size, correlation ID and safe errors.**
-- [ ] **Step 4: Implement read/write/owner tool allowlists. Every write requires idempotency key and audit; no finance details, export bytes, SQL, shell or filesystem tools exist.**
-- [ ] **Step 5: Add response-canary tests proving salaries/rates are absent from schemas, tool results, logs and exceptions, including OWNER MCP.**
-- [ ] **Step 6: Validate with MCP Inspector and Codex OAuth login, run integration tests, and commit `feat: expose personal permission aware mcp tools`.**
+- [x] **Step 1: Write failing OAuth tests for PKCE, redirect allowlist, opaque token hashing, refresh rotation/reuse detection, scopes, expiry and immediate revocation.**
+- [x] **Step 2: Implement the authorization server, user-facing MCP connection/token management page and revocation flow in Django, plus MCP SDK 2.x resource-server verifier with RFC 9728 metadata and strict Origin validation.**
+- [x] **Step 3: Implement typed internal API client and central tool guard for scope, object permission, input/response size, correlation ID and safe errors.**
+- [x] **Step 4: Implement read/write/owner tool allowlists. Every write requires idempotency key and audit; no finance details, export bytes, SQL, shell or filesystem tools exist.**
+- [x] **Step 5: Add response-canary tests proving salaries/rates are absent from schemas, tool results, logs and exceptions, including OWNER MCP.**
+- [x] **Step 6: Validate with MCP Inspector and Codex OAuth login, run integration tests, and commit `feat: expose personal permission aware mcp tools`.**
 
 ### Task 10: Backup, operational hardening, documentation and acceptance
 

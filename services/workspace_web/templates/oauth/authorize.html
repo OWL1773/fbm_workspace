@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Подключение Codex · FBM{% endblock %}
+{% block content %}
+<section class="panel auth-panel">
+  <p class="eyebrow">Персональное подключение</p>
+  <h1>Разрешить доступ для {{ client.name }}?</h1>
+  <p>Codex будет выполнять только разрешённые инструменты от вашего имени. Зарплаты, ставки и точные финансовые детали через MCP недоступны даже владельцу.</p>
+  <ul>
+    {% for scope in scopes %}<li>{{ scope }}</li>{% endfor %}
+  </ul>
+  <form method="post">
+    {% csrf_token %}
+    {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <button type="submit" name="decision" value="allow">Подключить Codex</button>
+    <button type="submit" name="decision" value="deny">Отмена</button>
+  </form>
+</section>
+{% endblock %}
+

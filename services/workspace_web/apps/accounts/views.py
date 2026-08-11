@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.security.middleware import request_fingerprint
@@ -46,6 +47,17 @@ def _wants_html(request: HttpRequest) -> bool:
     return "text/html" in request.headers.get("Accept", "")
 
 
+def _safe_next(request: HttpRequest) -> str:
+    candidate = request.POST.get("next", request.GET.get("next", ""))
+    if candidate and url_has_allowed_host_and_scheme(
+        candidate,
+        allowed_hosts={request.get_host()},
+        require_https=not settings.DEBUG,
+    ):
+        return candidate
+    return ""
+
+
 @require_POST
 def accept_invitation_view(request: HttpRequest) -> HttpResponse:
     try:
@@ -80,7 +92,8 @@ def accept_invitation_view(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 def login_view(request: HttpRequest) -> HttpResponse:
     if request.method == "GET":
-        return render(request, "accounts/login.html")
+        return render(request, "accounts/login.html", {"next": _safe_next(request)})
+    next_url = _safe_next(request)
     try:
         user = password_login(
             email=request.POST.get("email", ""),
@@ -96,6 +109,7 @@ def login_view(request: HttpRequest) -> HttpResponse:
                 {
                     "challenge": required.challenge_token,
                     "enrollment_required": required.enrollment_required,
+                    "next": next_url,
                 },
                 status=202,
             )
@@ -112,13 +126,13 @@ def login_view(request: HttpRequest) -> HttpResponse:
             return render(
                 request,
                 "accounts/login.html",
-                {"error": "Неверные данные или временное ограничение"},
+                {"error": "Неверные данные или временное ограничение", "next": next_url},
                 status=403,
             )
         return JsonResponse({"error": "Неверные данные или временное ограничение"}, status=403)
     grant = create_user_session(user=user, fingerprint=request_fingerprint(request))
     response = (
-        redirect("workspace:dashboard")
+        redirect(next_url or "workspace:dashboard")
         if _wants_html(request)
         else JsonResponse({"authenticated": True})
     )
@@ -128,6 +142,7 @@ def login_view(request: HttpRequest) -> HttpResponse:
 
 @require_POST
 def complete_mfa_view(request: HttpRequest) -> HttpResponse:
+    next_url = _safe_next(request)
     try:
         grant = complete_mfa_login(
             challenge_token=request.POST.get("challenge", ""),
@@ -139,12 +154,16 @@ def complete_mfa_view(request: HttpRequest) -> HttpResponse:
             return render(
                 request,
                 "accounts/mfa_login.html",
-                {"error": "Неверный или истёкший код"},
+                {
+                    "error": "Неверный или истёкший код",
+                    "challenge": request.POST.get("challenge", ""),
+                    "next": next_url,
+                },
                 status=403,
             )
         return JsonResponse({"error": "Неверный или истёкший код"}, status=403)
     response = (
-        redirect("workspace:dashboard")
+        redirect(next_url or "workspace:dashboard")
         if _wants_html(request)
         else JsonResponse({"authenticated": True})
     )

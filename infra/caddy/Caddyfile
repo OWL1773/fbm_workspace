@@ -23,6 +23,12 @@ https://{$FBM_DOMAIN:fbm.internal} {
 
 	@finance path /finance /finance/*
 	respond @finance 404
+	@internal path /internal /internal/*
+	respond @internal 404
+
+	handle /.well-known/oauth-protected-resource* {
+		reverse_proxy mcp-gateway:8002
+	}
 
 	handle /mcp* {
 		reverse_proxy mcp-gateway:8002 {

@@ -53,6 +53,7 @@ def _event(
     *,
     channel: ActorChannel = ActorChannel.API,
     metadata: dict[str, object] | None = None,
+    correlation_id: UUID | None = None,
 ) -> AuditEventInput:
     return AuditEventInput(
         actor_user_id=actor.id,
@@ -61,7 +62,7 @@ def _event(
         resource_type="export",
         resource_id=request_id,
         status=status,
-        correlation_id=new_correlation_id(),
+        correlation_id=correlation_id or new_correlation_id(),
         metadata=metadata or {},
     )
 
@@ -78,6 +79,8 @@ def create_export_request(
     command: ExportCommand,
     *,
     audit_sink: AuditSink | None = None,
+    actor_channel: ActorChannel = ActorChannel.API,
+    correlation_id: UUID | None = None,
 ) -> ExportRequest:
     try:
         locked_actor = User.objects.select_for_update().select_related("role").get(pk=actor.pk)
@@ -95,9 +98,7 @@ def create_export_request(
         format=command.format,
         reason=command.reason,
         status=(
-            ExportRequest.Status.APPROVED
-            if is_small
-            else ExportRequest.Status.PENDING_APPROVAL
+            ExportRequest.Status.APPROVED if is_small else ExportRequest.Status.PENDING_APPROVAL
         ),
         approved_max_rows=plan.limit if is_small else None,
         approved_max_bytes=min(plan.byte_limit, 1_000_000) if is_small else None,
@@ -108,12 +109,14 @@ def create_export_request(
             "export.requested",
             export.id,
             EventStatus.SUCCESS,
+            channel=actor_channel,
             metadata={
                 "export_id": str(export.id),
                 "query_fingerprint": plan.query_hash,
                 "row_count": plan.limit,
                 "safe": True,
             },
+            correlation_id=correlation_id,
         ),
         audit_sink,
     )
@@ -139,8 +142,8 @@ def approve_export(
     ):
         raise PermissionDenied("owner approval required")
     try:
-        export = ExportRequest.objects.select_for_update().select_related("dataset").get(
-            pk=request_id
+        export = (
+            ExportRequest.objects.select_for_update().select_related("dataset").get(pk=request_id)
         )
     except ExportRequest.DoesNotExist as exc:
         raise PermissionDenied("export unavailable") from exc

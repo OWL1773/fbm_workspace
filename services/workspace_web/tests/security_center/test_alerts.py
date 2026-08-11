@@ -37,6 +37,9 @@ def test_emergency_lock_revokes_sessions_and_object_grants(roles) -> None:
     owner = User.objects.create_user(email="owner@example.test", role=roles["owner"])
     member = User.objects.create_user(email="member@example.test", role=roles["member"])
     grant = create_user_session(user=member, fingerprint="browser")
+    from apps.oauth.provider import create_personal_access_token
+
+    oauth_grant = create_personal_access_token(user=member, scopes=["mcp:read"], name="Codex")
     object_grant = ProjectPermission.objects.create(
         user=member, project_id=uuid4(), permission=roles["permissions"]["project.view"]
     )
@@ -54,6 +57,9 @@ def test_emergency_lock_revokes_sessions_and_object_grants(roles) -> None:
     assert grant.session.revoked_at is not None
     assert member.access_revoked_at is not None
     assert ProjectPermission.objects.filter(pk=object_grant.pk).exists() is False
+    from apps.oauth.provider import authenticate_access_token
+
+    assert authenticate_access_token(oauth_grant.token) is None
     assert [event.action for event in events] == ["security.emergency_lock.activated"]
     assert events[0].metadata == {"affected_users": 1}
 
