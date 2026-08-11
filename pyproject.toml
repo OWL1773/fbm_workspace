@@ -27,6 +27,7 @@ dependencies = [
 [dependency-groups]
 dev = [
   "bandit>=1.8,<2",
+  "django-stubs[compatible-mypy]>=5.2,<5.3",
   "mypy>=1.18,<2",
   "pip-audit>=2.9,<3",
   "playwright>=1.54,<2",
@@ -46,6 +47,7 @@ members = ["packages/fbm_common"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
+DJANGO_SETTINGS_MODULE = "config.settings.dev"
 testpaths = ["packages", "services", "tests"]
 markers = ["integration: requires local Docker-backed dependencies"]
 pythonpath = [
@@ -64,11 +66,26 @@ extend-exclude = ["**/migrations/*.py"]
 select = ["E", "F", "I", "B", "UP", "S", "RUF"]
 ignore = ["S101"]
 
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S105", "S106"]
+
 [tool.mypy]
 python_version = "3.13"
 strict = true
 warn_unreachable = true
-mypy_path = ["packages/fbm_common/src"]
+mypy_path = ["packages/fbm_common/src", "services/workspace_web"]
+plugins = ["mypy_django_plugin.main"]
+
+[[tool.mypy.overrides]]
+module = ["celery", "celery.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["*.migrations.*"]
+ignore_errors = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings.dev"
 
 [tool.bandit]
 exclude_dirs = ["tests", ".venv", ".worktrees"]

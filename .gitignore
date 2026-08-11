@@ -8,6 +8,7 @@
 .ruff_cache/
 __pycache__/
 *.py[cod]
+*.sqlite3
 .venv/
 .worktrees/
 node_modules/

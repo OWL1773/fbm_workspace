@@ -131,13 +131,13 @@ def authorize(actor: User, action: str, obj: object | None) -> AuthorizationDeci
 def require_sensitive_session(request: HttpRequest) -> SensitiveSession: ...
 ```
 
-- [ ] **Step 1: Write failing tests for invite-only login, Argon2id, mandatory OWNER/ADMIN MFA, recovery-code single use, throttling and session revocation.**
-- [ ] **Step 2: Write failing authorization tests for role ceiling plus object grants and immediate permission revocation.**
-- [ ] **Step 3: Implement custom UUID User, role/permission models and DB-backed sessions with idle/absolute deadlines.**
-- [ ] **Step 4: Implement TOTP enrollment/verification, encrypted TOTP secret storage, hashed recovery codes and rate-limited auth flows.**
-- [ ] **Step 5: Implement sensitive-session step-up bound to owner, base session and fingerprint for 15 minutes; add no-store middleware.**
-- [ ] **Step 6: Add management commands `bootstrap-owner`, `invite-user`, `revoke-user-access`; commands must not print secrets.**
-- [ ] **Step 7: Run account/security tests, Django checks and migrations; commit `feat: add personal identity mfa and object authorization`.**
+- [x] **Step 1: Write failing tests for invite-only login, Argon2id, mandatory OWNER/ADMIN MFA, recovery-code single use, throttling and session revocation.**
+- [x] **Step 2: Write failing authorization tests for role ceiling plus object grants and immediate permission revocation.**
+- [x] **Step 3: Implement custom UUID User, role/permission models and DB-backed sessions with idle/absolute deadlines.**
+- [x] **Step 4: Implement TOTP enrollment/verification, encrypted TOTP secret storage, hashed recovery codes and rate-limited auth flows.**
+- [x] **Step 5: Implement sensitive-session step-up bound to owner, base session and fingerprint for 15 minutes; add no-store middleware.**
+- [x] **Step 6: Add management commands `bootstrap-owner`, `invite-user`, `revoke-user-access`; commands must not print secrets.**
+- [x] **Step 7: Run account/security tests, Django checks and migrations; commit `feat: add personal identity mfa and object authorization`.**
 
 ### Task 4: Workspace business entities and Russian HTMX interface
 

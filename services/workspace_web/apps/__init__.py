@@ -1,0 +1,1 @@
+"""FBM Workspace Django applications."""

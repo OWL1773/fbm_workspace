@@ -42,6 +42,28 @@ def test_workspace_role_can_read_workspace_schema() -> None:
     assert marker == ("ready",)
 
 
+def test_workspace_role_can_use_every_workspace_sequence() -> None:
+    with psycopg.connect(_required_url("FBM_TEST_ADMIN_DATABASE_URL"), autocommit=True) as db:
+        sequences = db.execute(
+            "SELECT c.relname FROM pg_class c "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE c.relkind = 'S' AND n.nspname = 'workspace' ORDER BY c.relname"
+        ).fetchall()
+        assert sequences, "Django migrations must create at least one workspace sequence"
+        missing = [
+            name
+            for (name,) in sequences
+            if not _first_value(
+                db.execute(
+                    "SELECT has_sequence_privilege('fbm_workspace', %s, 'USAGE')",
+                    (f"workspace.{name}",),
+                )
+            )
+        ]
+
+    assert missing == []
+
+
 def test_audit_writer_can_append_but_cannot_mutate_events() -> None:
     with psycopg.connect(_required_url("FBM_TEST_AUDIT_DATABASE_URL"), autocommit=True) as db:
         event_id = _first_value(
