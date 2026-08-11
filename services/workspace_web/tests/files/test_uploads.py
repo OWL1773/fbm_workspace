@@ -59,6 +59,26 @@ def _project(roles):
     return owner, project
 
 
+def _ooxml_bytes(kind: str) -> bytes:
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+        bundle.writestr("[Content_Types].xml", "<Types />")
+        bundle.writestr("_rels/.rels", "<Relationships />")
+        if kind == "word":
+            bundle.writestr("word/document.xml", "<w:document />")
+        elif kind == "sheet":
+            bundle.writestr("xl/workbook.xml", "<workbook />")
+        else:
+            raise AssertionError("unsupported synthetic OOXML kind")
+    return archive.getvalue()
+
+
+def _legacy_doc_bytes() -> bytes:
+    return b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + (b"\x00" * 504) + "WordDocument".encode(
+        "utf-16le"
+    )
+
+
 def test_traversal_mime_spoof_and_oversize_are_rejected(roles, settings) -> None:
     owner, project = _project(roles)
     store = MemoryObjectStore()
@@ -98,6 +118,65 @@ def test_zip_bomb_ratio_is_rejected(roles, settings) -> None:
         quarantine_upload(
             owner,
             SimpleUploadedFile("archive.zip", archive.getvalue(), content_type="application/zip"),
+            project,
+            store=MemoryObjectStore(),
+        )
+
+
+@pytest.mark.parametrize(
+    ("filename", "declared_mime", "content", "expected_mime"),
+    [
+        (
+            "agreement.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            _ooxml_bytes("word"),
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ),
+        (
+            "estimate.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            _ooxml_bytes("sheet"),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ),
+        ("legacy.doc", "application/msword", _legacy_doc_bytes(), "application/msword"),
+    ],
+)
+def test_contract_office_formats_are_detected_from_structure(
+    roles, filename, declared_mime, content, expected_mime
+) -> None:
+    owner, project = _project(roles)
+    attachment = quarantine_upload(
+        owner,
+        SimpleUploadedFile(filename, content, content_type=declared_mime),
+        project,
+        store=MemoryObjectStore(),
+    )
+
+    assert attachment.detected_mime == expected_mime
+
+
+@pytest.mark.parametrize(
+    ("filename", "declared_mime", "content"),
+    [
+        (
+            "renamed.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            _ooxml_bytes("sheet"),
+        ),
+        (
+            "renamed.doc",
+            "application/msword",
+            b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + (b"\x00" * 1024),
+        ),
+    ],
+)
+def test_renamed_office_files_are_rejected(roles, filename, declared_mime, content) -> None:
+    owner, project = _project(roles)
+
+    with pytest.raises(ValidationError, match="MIME"):
+        quarantine_upload(
+            owner,
+            SimpleUploadedFile(filename, content, content_type=declared_mime),
             project,
             store=MemoryObjectStore(),
         )

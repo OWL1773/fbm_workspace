@@ -147,7 +147,21 @@ def _detect_mime(content: bytes) -> str:
     if content.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
     if content.startswith(b"PK\x03\x04"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                names = frozenset(archive.namelist())
+        except zipfile.BadZipFile:
+            return "application/octet-stream"
+        ooxml_base = {"[Content_Types].xml", "_rels/.rels"}
+        if ooxml_base.issubset(names) and "word/document.xml" in names:
+            return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        if ooxml_base.issubset(names) and "xl/workbook.xml" in names:
+            return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         return "application/zip"
+    if content.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1") and (
+        "WordDocument".encode("utf-16le") in content
+    ):
+        return "application/msword"
     if b"\x00" not in content:
         try:
             content.decode("utf-8")
@@ -164,10 +178,16 @@ def _validate_mime(declared: str, detected: str) -> None:
         "application/pdf": {"application/pdf"},
         "image/png": {"image/png"},
         "image/jpeg": {"image/jpeg"},
+        "application/msword": {"application/msword", "application/CDFV2"},
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        },
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
         "application/zip": {
             "application/zip",
             "application/x-zip-compressed",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         },
     }
     if declared not in compatible.get(detected, set()):
@@ -224,7 +244,11 @@ def quarantine_upload(
     detected_mime = _detect_mime(content)
     declared_mime = upload.content_type or "application/octet-stream"
     _validate_mime(declared_mime, detected_mime)
-    if detected_mime == "application/zip":
+    if detected_mime in {
+        "application/zip",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }:
         _validate_archive(content)
     checksum = hashlib.sha256(content).hexdigest()
     object_key = f"quarantine/{authorized_project.id}/{uuid4()}"
