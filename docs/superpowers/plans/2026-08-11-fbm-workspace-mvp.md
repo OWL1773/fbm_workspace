@@ -160,12 +160,12 @@ def create_task(actor: User, command: CreateTaskCommand) -> Task: ...
 def add_comment(actor: User, command: AddCommentCommand) -> Comment: ...
 ```
 
-- [ ] **Step 1: Write failing IDOR and field-absence tests for project list/detail, tasks, specifications and discussions.**
-- [ ] **Step 2: Implement UUID/timestamp/version base models and project-scoped query services; do not expose unrestricted model managers to views.**
-- [ ] **Step 3: Implement immutable specification versions, task checklists, @mentions, comment edit history, conversion of a discussion message into a task, pinned decisions and activity events.**
-- [ ] **Step 4: Implement DRF serializers with explicit field allowlists and HTMX views that consume the same service layer.**
-- [ ] **Step 5: Build Russian dashboard/project/task/specification templates with desktop-first responsive navigation, PostgreSQL full-text search, pagination, filters and empty/error states.**
-- [ ] **Step 6: Compile Tailwind, run Django/workspace tests and Playwright smoke navigation; commit `feat: deliver project workspace workflows`.**
+- [x] **Step 1: Write failing IDOR and field-absence tests for project list/detail, tasks, specifications and discussions.**
+- [x] **Step 2: Implement UUID/timestamp/version base models and project-scoped query services; do not expose unrestricted model managers to views.**
+- [x] **Step 3: Implement immutable specification versions, task checklists, @mentions, comment edit history, conversion of a discussion message into a task, pinned decisions and activity events.**
+- [x] **Step 4: Implement DRF serializers with explicit field allowlists and HTMX views that consume the same service layer.**
+- [x] **Step 5: Build Russian dashboard/project/task/specification templates with desktop-first responsive navigation, PostgreSQL full-text search, pagination, filters and empty/error states.**
+- [x] **Step 6: Compile Tailwind, run Django/workspace tests and Playwright smoke navigation; commit `feat: deliver project workspace workflows`.**
 
 ### Task 5: Append-only audit, files and Security Center kernel
 

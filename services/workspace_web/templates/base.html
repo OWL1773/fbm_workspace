@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FBM Workspace{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'dist/app.css' %}">
+  <script defer src="{% static 'vendor/htmx.min.js' %}"></script>
+  <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+  <script defer src="{% static 'dist/app.js' %}"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Основная навигация">
+      <a class="brand" href="{% url 'workspace:dashboard' %}">FBM</a>
+      <nav>
+        <a href="{% url 'workspace:dashboard' %}">Обзор</a>
+        <a href="{% url 'workspace:project-list' %}">Проекты</a>
+      </nav>
+      {% if request.user.is_authenticated %}
+        <p class="sidebar-user">{{ request.user.display_name|default:request.user.email }}</p>
+      {% endif %}
+    </aside>
+    <main class="content" id="main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} — FBM Workspace{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">{{ project.client.name }} · {{ project.code }}</p><h1>{{ project.name }}</h1><p>{{ project.description }}</p></div><span class="status">{{ project.get_status_display }}</span></header>
+<div class="two-column">
+  <section class="panel"><div class="panel-heading"><h2>Задачи</h2></div><div id="project-tasks" class="list">
+    {% for task in tasks %}{% include "workspace/partials/task_row.html" %}{% empty %}<p class="empty">Задач пока нет.</p>{% endfor %}
+  </div></section>
+  <section class="panel"><div class="panel-heading"><h2>Закреплённые решения</h2></div>
+    {% for decision in decisions %}<article class="decision"><h3>{{ decision.title }}</h3><p>{{ decision.body }}</p></article>{% empty %}<p class="empty">Решений пока нет.</p>{% endfor %}
+  </section>
+</div>
+<div class="two-column">
+  <section class="panel"><div class="panel-heading"><h2>Технические задания</h2></div><div class="list">
+    {% for specification in specifications %}<a href="{% url 'workspace:specification-detail' specification.id %}">{{ specification.title }}<span>{{ specification.get_status_display }}</span></a>{% empty %}<p class="empty">ТЗ пока нет.</p>{% endfor %}
+  </div></section>
+  <section class="panel"><div class="panel-heading"><h2>Обсуждения</h2></div><div class="list">
+    {% for discussion in discussions %}<div>{{ discussion.title }}</div>{% empty %}<p class="empty">Обсуждений пока нет.</p>{% endfor %}
+  </div></section>
+</div>
+{% endblock %}

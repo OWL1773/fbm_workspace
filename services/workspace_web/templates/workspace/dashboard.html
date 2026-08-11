@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Обзор — FBM Workspace{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div><p class="eyebrow">Рабочее пространство</p><h1>Добрый день</h1></div>
+  <a class="button" href="{% url 'workspace:project-list' %}">Все проекты</a>
+</header>
+<section class="metric-grid" aria-label="Ключевые показатели">
+  <article class="metric"><span>Проектов в доступе</span><strong>{{ projects|length }}</strong></article>
+  <article class="metric"><span>Открытых задач</span><strong>{{ open_task_count }}</strong></article>
+</section>
+<div class="two-column">
+  <section class="panel"><div class="panel-heading"><h2>Мои задачи</h2></div>
+    {% if assigned_tasks %}<div class="list">
+      {% for task in assigned_tasks %}{% include "workspace/partials/task_row.html" %}{% endfor %}
+    </div>{% else %}<p class="empty">На вас нет открытых задач.</p>{% endif %}
+  </section>
+  <section class="panel"><div class="panel-heading"><h2>Последние события</h2></div>
+    {% if activity %}<ol class="timeline">
+      {% for event in activity %}<li><span>{{ event.created_at|date:"d.m H:i" }}</span> {{ event.action }} · {{ event.project.code }}</li>{% endfor %}
+    </ol>{% else %}<p class="empty">Событий пока нет.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

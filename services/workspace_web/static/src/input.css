@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "../dist/theme.css";
+@import "../dist/auth-theme.css";
+@import "../dist/forms-theme.css";
+
+@source "../../templates/**/*.html";
+@source "../src/**/*.js";

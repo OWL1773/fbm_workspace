@@ -18,3 +18,19 @@ def roles(db):
     member = Role.objects.create(code="MEMBER", name="Участник", rank=20)
     member.permissions.set([permissions["project.view"]])
     return {"owner": owner, "admin": admin, "member": member, "permissions": permissions}
+
+
+@pytest.fixture
+def authenticated_client(client):
+    from apps.accounts.services import create_user_session
+    from apps.security.middleware import request_fingerprint
+    from django.conf import settings
+    from django.test import RequestFactory
+
+    def authenticate(user):
+        request = RequestFactory().get("/", REMOTE_ADDR="127.0.0.1")
+        grant = create_user_session(user=user, fingerprint=request_fingerprint(request))
+        client.cookies[settings.FBM_SESSION_COOKIE_NAME] = grant.token
+        return client
+
+    return authenticate

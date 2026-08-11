@@ -1,0 +1,8 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Второй фактор — FBM Workspace</title><link rel="stylesheet" href="{% static 'dist/app.css' %}"></head>
+<body><main class="auth-layout"><section class="auth-card"><a class="brand" href="/">FBM</a><p class="eyebrow">Защищённый вход</p><h1>Второй фактор</h1>
+{% if enrollment_required %}<div class="form-error" role="alert">Сначала завершите подключение TOTP из файла или приглашения.</div>{% elif challenge %}
+{% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}<form method="post" action="{% url 'accounts:mfa-complete' %}">{% csrf_token %}<input type="hidden" name="challenge" value="{{ challenge }}"><label for="code">Код TOTP или recovery-код</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required><button class="button" type="submit">Продолжить</button></form>{% endif %}
+</section></main></body></html>

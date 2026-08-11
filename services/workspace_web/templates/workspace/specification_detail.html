@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ specification.title }} — FBM Workspace{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">{{ specification.project.code }} · ТЗ</p><h1>{{ specification.title }}</h1></div><span class="status">{{ specification.get_status_display }}</span></header>
+<section class="versions">{% for version in specification.versions.all %}<article class="panel prose"><div class="panel-heading"><h2>Версия {{ version.version_number }}</h2><time>{{ version.created_at|date:"d.m.Y H:i" }}</time></div><p>{{ version.body|linebreaksbr }}</p><small>SHA-256: {{ version.content_hash }}</small></article>{% endfor %}</section>
+{% endblock %}

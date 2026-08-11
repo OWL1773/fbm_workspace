@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Проекты — FBM Workspace{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">Контур работ</p><h1>Проекты</h1></div></header>
+<form class="search" method="get" role="search">
+  <label for="project-search">Поиск по проектам</label>
+  <div><input id="project-search" name="q" value="{{ query }}" placeholder="Название, код или описание"><select name="status" aria-label="Статус"><option value="">Все статусы</option>{% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="button" type="submit">Найти</button></div>
+</form>
+<section class="project-grid">
+{% for project in page %}
+  <a class="project-card" href="{% url 'workspace:project-detail' project.id %}">
+    <span class="project-code">{{ project.code }}</span><h2>{{ project.name }}</h2>
+    <p>{{ project.description|truncatechars:150|default:"Описание пока не добавлено" }}</p>
+    <footer><span>{{ project.client.name }}</span><span class="status">{{ project.get_status_display }}</span></footer>
+  </a>
+{% empty %}<p class="empty">Проекты не найдены. Проверьте запрос или права доступа.</p>{% endfor %}
+</section>
+{% if page.has_other_pages %}<nav class="pagination" aria-label="Страницы">
+  {% if page.has_previous %}<a href="?q={{ query|urlencode }}&page={{ page.previous_page_number }}">Назад</a>{% endif %}
+  <span>{{ page.number }} из {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?q={{ query|urlencode }}&page={{ page.next_page_number }}">Далее</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

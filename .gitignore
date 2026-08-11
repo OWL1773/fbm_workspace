@@ -13,6 +13,8 @@ __pycache__/
 .worktrees/
 node_modules/
 dist/
+!services/workspace_web/static/dist/
+!services/workspace_web/static/dist/**
 build/
 coverage.xml
 htmlcov/

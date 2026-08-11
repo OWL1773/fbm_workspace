@@ -1,0 +1,1 @@
+<a class="task-row" href="{% url 'workspace:task-detail' task.id %}"><span><strong>{{ task.title }}</strong><small>{{ task.get_priority_display }}</small></span><span class="status">{{ task.get_status_display }}</span></a>

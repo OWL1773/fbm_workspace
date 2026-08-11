@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }} — FBM Workspace{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">{{ task.project.code }} · Задача</p><h1>{{ task.title }}</h1></div><span class="status">{{ task.get_status_display }}</span></header>
+<section class="panel prose"><p>{{ task.description|linebreaksbr }}</p>
+  <dl><dt>Приоритет</dt><dd>{{ task.get_priority_display }}</dd><dt>Исполнитель</dt><dd>{{ task.assignee|default:"Не назначен" }}</dd><dt>Срок</dt><dd>{{ task.due_at|date:"d.m.Y H:i"|default:"Не задан" }}</dd></dl>
+  <h2>Чек-лист</h2><ol class="checklist">{% for item in task.checklist_items.all %}<li>{{ item.text }}</li>{% empty %}<li class="empty">Пунктов нет.</li>{% endfor %}</ol>
+</section>
+{% endblock %}

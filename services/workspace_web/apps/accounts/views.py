@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.security.middleware import request_fingerprint
@@ -27,6 +28,10 @@ def _set_session_cookie(response: HttpResponse, token: str) -> None:
         samesite="Strict",
         max_age=settings.FBM_SESSION_ABSOLUTE_SECONDS,
     )
+
+
+def _wants_html(request: HttpRequest) -> bool:
+    return "text/html" in request.headers.get("Accept", "")
 
 
 @require_POST
@@ -63,7 +68,7 @@ def accept_invitation_view(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 def login_view(request: HttpRequest) -> HttpResponse:
     if request.method == "GET":
-        return JsonResponse({"title": "Вход", "mfa_supported": True})
+        return render(request, "accounts/login.html")
     try:
         user = password_login(
             email=request.POST.get("email", ""),
@@ -72,6 +77,16 @@ def login_view(request: HttpRequest) -> HttpResponse:
             fingerprint=request_fingerprint(request),
         )
     except MfaRequired as required:
+        if _wants_html(request):
+            return render(
+                request,
+                "accounts/mfa_login.html",
+                {
+                    "challenge": required.challenge_token,
+                    "enrollment_required": required.enrollment_required,
+                },
+                status=202,
+            )
         return JsonResponse(
             {
                 "mfa_required": True,
@@ -81,9 +96,20 @@ def login_view(request: HttpRequest) -> HttpResponse:
             status=202,
         )
     except PermissionDenied:
+        if _wants_html(request):
+            return render(
+                request,
+                "accounts/login.html",
+                {"error": "Неверные данные или временное ограничение"},
+                status=403,
+            )
         return JsonResponse({"error": "Неверные данные или временное ограничение"}, status=403)
     grant = create_user_session(user=user, fingerprint=request_fingerprint(request))
-    response = JsonResponse({"authenticated": True})
+    response = (
+        redirect("workspace:dashboard")
+        if _wants_html(request)
+        else JsonResponse({"authenticated": True})
+    )
     _set_session_cookie(response, grant.token)
     return response
 
@@ -97,8 +123,19 @@ def complete_mfa_view(request: HttpRequest) -> HttpResponse:
             fingerprint=request_fingerprint(request),
         )
     except PermissionDenied:
+        if _wants_html(request):
+            return render(
+                request,
+                "accounts/mfa_login.html",
+                {"error": "Неверный или истёкший код"},
+                status=403,
+            )
         return JsonResponse({"error": "Неверный или истёкший код"}, status=403)
-    response = JsonResponse({"authenticated": True})
+    response = (
+        redirect("workspace:dashboard")
+        if _wants_html(request)
+        else JsonResponse({"authenticated": True})
+    )
     _set_session_cookie(response, grant.token)
     return response
 
@@ -107,7 +144,11 @@ def complete_mfa_view(request: HttpRequest) -> HttpResponse:
 def logout_view(request: HttpRequest) -> HttpResponse:
     if isinstance(request.user, User):
         revoke_all_sessions(request.user)
-    response = JsonResponse({"authenticated": False})
+    response = (
+        redirect("accounts:login")
+        if _wants_html(request)
+        else JsonResponse({"authenticated": False})
+    )
     response.delete_cookie(settings.FBM_SESSION_COOKIE_NAME)
     response.delete_cookie(settings.FBM_SENSITIVE_COOKIE_NAME)
     return response

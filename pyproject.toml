@@ -28,6 +28,7 @@ dependencies = [
 dev = [
   "bandit>=1.8,<2",
   "django-stubs[compatible-mypy]>=5.2,<5.3",
+  "djangorestframework-stubs[compatible-mypy]>=3.16.9,<3.17",
   "mypy>=1.18,<2",
   "pip-audit>=2.9,<3",
   "playwright>=1.54,<2",
@@ -49,7 +50,10 @@ members = ["packages/fbm_common"]
 addopts = "-ra --strict-config --strict-markers"
 DJANGO_SETTINGS_MODULE = "config.settings.dev"
 testpaths = ["packages", "services", "tests"]
-markers = ["integration: requires local Docker-backed dependencies"]
+markers = [
+  "integration: requires local Docker-backed dependencies",
+  "e2e: requires a local browser runtime",
+]
 pythonpath = [
   "packages/fbm_common/src",
   "services/workspace_web",
@@ -64,7 +68,7 @@ extend-exclude = ["**/migrations/*.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "RUF"]
-ignore = ["S101"]
+ignore = ["S101", "RUF001"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S105", "S106"]
