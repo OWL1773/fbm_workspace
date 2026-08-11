@@ -1,0 +1,1 @@
+"""Isolated finance calculation service."""

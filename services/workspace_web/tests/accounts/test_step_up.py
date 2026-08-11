@@ -80,3 +80,22 @@ def test_step_up_is_owner_only_and_expires(roles) -> None:
     request.COOKIES["fbm_sensitive"] = grant.token
     with pytest.raises(PermissionDenied):
         require_sensitive_session(request)
+
+
+def test_step_up_endpoint_sets_short_lived_http_only_cookie(roles, authenticated_client) -> None:
+    owner = User.objects.create_user(
+        email="owner3@example.test", password="correct horse battery staple", role=roles["owner"]
+    )
+    enrollment = enroll_totp(owner)
+
+    response = authenticated_client(owner).post(
+        "/auth/step-up/",
+        {"password": "correct horse battery staple", "code": pyotp.TOTP(enrollment.secret).now()},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"verified": True}
+    cookie = response.cookies["fbm_sensitive"]
+    assert cookie["httponly"] is True
+    assert cookie["samesite"] == "Strict"
+    assert int(cookie["max-age"]) <= 15 * 60

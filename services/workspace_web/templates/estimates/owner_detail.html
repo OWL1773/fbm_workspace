@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load l10n %}
+{% block title %}Финансовый расчёт{% endblock %}
+{% block content %}
+<main class="shell">
+  <h1>Точный агрегированный расчёт</h1>
+  {% if error %}
+    <p role="alert">{{ error }}</p>
+  {% else %}
+    <dl>
+      <dt>Период</dt><dd>{{ result.period|date:"F Y" }}</dd>
+      {% localize off %}
+      <dt>Итого</dt><dd>{{ result.exact_total }} {{ result.currency }}</dd>
+      <dt>ФОТ, агрегировано</dt><dd>{{ result.labor_total }} {{ result.currency }}</dd>
+      <dt>Ресурсы, агрегировано</dt><dd>{{ result.resource_total }} {{ result.currency }}</dd>
+      {% endlocalize %}
+      <dt>Участников в расчёте</dt><dd>{{ result.contributor_count }}</dd>
+    </dl>
+    <p>Индивидуальные зарплаты и ставки в этом интерфейсе не выдаются.</p>
+  {% endif %}
+</main>
+{% endblock %}

@@ -58,10 +58,13 @@ services:
       AUDIT_DATABASE_URL: postgresql://fbm_audit_writer:${AUDIT_WRITER_DB_PASSWORD:?AUDIT_WRITER_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
       AUDIT_READER_DATABASE_URL: postgresql://fbm_audit_reader:${AUDIT_READER_DB_PASSWORD:?AUDIT_READER_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
       FINANCE_ENGINE_URL: http://finance-engine:8001
+      FINANCE_INTERNAL_TOKEN_FILE: /run/secrets/finance_internal_token
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
       MINIO_ENDPOINT: http://minio:9000
       MINIO_ACCESS_KEY: ${MINIO_WORKSPACE_ACCESS_KEY:?MINIO_WORKSPACE_ACCESS_KEY is required}
       MINIO_SECRET_KEY: ${MINIO_WORKSPACE_SECRET_KEY:?MINIO_WORKSPACE_SECRET_KEY is required}
+    secrets:
+      - finance_internal_token
     networks:
       - app
       - data
@@ -124,8 +127,10 @@ services:
       FBM_ENV: production
       FINANCE_DATABASE_URL: postgresql://fbm_finance:${FINANCE_DB_PASSWORD:?FINANCE_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
       FINANCE_MASTER_KEY_FILE: /run/secrets/finance_master_key
+      FINANCE_INTERNAL_TOKEN_FILE: /run/secrets/finance_internal_token
     secrets:
       - finance_master_key
+      - finance_internal_token
     networks:
       - data
       - finance
@@ -324,3 +329,5 @@ volumes:
 secrets:
   finance_master_key:
     file: ${FINANCE_MASTER_KEY_PATH:-./secrets/finance_master_key}
+  finance_internal_token:
+    file: ${FINANCE_INTERNAL_TOKEN_PATH:-./secrets/finance_internal_token}

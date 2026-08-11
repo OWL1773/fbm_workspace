@@ -226,13 +226,13 @@ class TeamCostSummary(BaseModel):
 def build_team_cost_summary(snapshot: PrivateCostSnapshot, policy: FinancePolicy) -> TeamCostSummary: ...
 ```
 
-- [ ] **Step 1: Write failing AEAD tests for unique nonce, context binding, wrong-key failure, key versioning and no plaintext/key output.**
-- [ ] **Step 2: Implement AES-256-GCM envelope encryption with a versioned wrapped DEK and read-only master-key mount.**
-- [ ] **Step 3: Write failing calculation tests for immutable snapshots, policy version, approved-version immutability and outward-rounded team ranges.**
-- [ ] **Step 4: Implement finance repositories and calculator; keep private and team result types in separate modules and serializers.**
-- [ ] **Step 5: Write and pass differential-probing tests: contributor threshold, monthly snapshot only, rate limit and near-identical-input alert.**
-- [ ] **Step 6: Implement Django estimate orchestration and local-only OWNER detail view guarded by role plus step-up; assert private canary values are absent from team HTML/API/logs.**
-- [ ] **Step 7: Run finance, Django boundary, DB privilege and log-canary tests; commit `feat: isolate finance and expose safe cost ranges`.**
+- [x] **Step 1: Write failing AEAD tests for unique nonce, context binding, wrong-key failure, key versioning and no plaintext/key output.**
+- [x] **Step 2: Implement AES-256-GCM envelope encryption with a versioned wrapped DEK and read-only master-key mount.**
+- [x] **Step 3: Write failing calculation tests for immutable snapshots, policy version, approved-version immutability and outward-rounded team ranges.**
+- [x] **Step 4: Implement finance repositories and calculator; keep private and team result types in separate modules and serializers.**
+- [x] **Step 5: Write and pass differential-probing tests: contributor threshold, monthly snapshot only, rate limit and near-identical-input alert.**
+- [x] **Step 6: Implement Django estimate orchestration and local-only OWNER detail view guarded by role plus step-up; assert private canary values are absent from team HTML/API/logs.**
+- [x] **Step 7: Run finance, Django boundary, DB privilege and log-canary tests; commit `feat: isolate finance and expose safe cost ranges`.**
 
 ### Task 7: Data Catalog and governed semantic query adapters
 

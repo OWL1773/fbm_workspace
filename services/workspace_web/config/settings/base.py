@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "apps.accounts",
     "apps.audit",
+    "apps.estimates",
     "apps.files",
     "apps.security",
     "apps.security_center",
@@ -121,6 +122,11 @@ MINIO_SECRET_KEY = os.environ.get("MINIO_SECRET_KEY", "")
 MINIO_ATTACHMENTS_BUCKET = os.environ.get("MINIO_ATTACHMENTS_BUCKET", "fbm-attachments")
 CLAMAV_HOST = os.environ.get("CLAMAV_HOST", "clamav")
 CLAMAV_PORT = int(os.environ.get("CLAMAV_PORT", "3310"))
+FINANCE_ENGINE_URL = os.environ.get("FINANCE_ENGINE_URL", "http://finance-engine:8001")
+FINANCE_INTERNAL_TOKEN_FILE = os.environ.get(
+    "FINANCE_INTERNAL_TOKEN_FILE", "/run/secrets/finance_internal_token"
+)
+FINANCE_INTERNAL_TOKEN_SHA256 = os.environ.get("FINANCE_INTERNAL_TOKEN_SHA256", "")
 CELERY_TASK_ROUTES = {
     "apps.files.tasks.scan_attachment_task": {"queue": "security"},
 }

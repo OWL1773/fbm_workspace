@@ -69,6 +69,20 @@ def test_mcp_has_no_data_or_finance_network_path() -> None:
     assert "finance" not in services["mcp-gateway"]["networks"]
 
 
+def test_finance_internal_token_is_file_mounted_only_to_boundary_services() -> None:
+    services = _render_compose()["services"]
+
+    for service_name in ("workspace-web", "finance-engine"):
+        assert services[service_name]["environment"]["FINANCE_INTERNAL_TOKEN_FILE"] == (
+            "/run/secrets/finance_internal_token"
+        )
+        assert {secret["source"] for secret in services[service_name]["secrets"]} >= {
+            "finance_internal_token"
+        }
+    for service_name in ("mcp-gateway", "security-worker", "export-worker"):
+        assert "FINANCE_INTERNAL_TOKEN_FILE" not in services[service_name].get("environment", {})
+
+
 def test_production_services_never_mount_docker_socket() -> None:
     config = _render_compose()
 

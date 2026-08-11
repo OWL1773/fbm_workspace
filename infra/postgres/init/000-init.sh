@@ -19,4 +19,5 @@ psql --set ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <
 \i /opt/fbm/sql/002-create-schemas.sql
 \i /opt/fbm/sql/003-audit-append.sql
 \i /opt/fbm/sql/004-verify-privileges.sql
+\i /opt/fbm/sql/005-finance-engine.sql
 SQL

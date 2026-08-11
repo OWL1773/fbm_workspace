@@ -13,6 +13,7 @@ from .services import (
     MfaRequired,
     accept_invitation_and_prepare_login,
     complete_mfa_login,
+    create_sensitive_session,
     create_user_session,
     password_login,
     revoke_all_sessions,
@@ -27,6 +28,17 @@ def _set_session_cookie(response: HttpResponse, token: str) -> None:
         httponly=True,
         samesite="Strict",
         max_age=settings.FBM_SESSION_ABSOLUTE_SECONDS,
+    )
+
+
+def _set_sensitive_cookie(response: HttpResponse, token: str) -> None:
+    response.set_cookie(
+        settings.FBM_SENSITIVE_COOKIE_NAME,
+        token,
+        secure=settings.SESSION_COOKIE_SECURE,
+        httponly=True,
+        samesite="Strict",
+        max_age=settings.FBM_SENSITIVE_SESSION_SECONDS,
     )
 
 
@@ -151,4 +163,25 @@ def logout_view(request: HttpRequest) -> HttpResponse:
     )
     response.delete_cookie(settings.FBM_SESSION_COOKIE_NAME)
     response.delete_cookie(settings.FBM_SENSITIVE_COOKIE_NAME)
+    return response
+
+
+@require_POST
+def step_up_view(request: HttpRequest) -> HttpResponse:
+    user = request.user
+    base_session = getattr(request, "fbm_session", None)
+    if not isinstance(user, User) or base_session is None:
+        return JsonResponse({"error": "Повторная проверка не пройдена"}, status=403)
+    try:
+        grant = create_sensitive_session(
+            user=user,
+            base_session=base_session,
+            fingerprint=request_fingerprint(request),
+            password=request.POST.get("password", ""),
+            totp_code=request.POST.get("code", ""),
+        )
+    except PermissionDenied:
+        return JsonResponse({"error": "Повторная проверка не пройдена"}, status=403)
+    response = JsonResponse({"verified": True})
+    _set_sensitive_cookie(response, grant.token)
     return response
