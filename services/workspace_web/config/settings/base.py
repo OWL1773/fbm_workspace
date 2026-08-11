@@ -18,7 +18,10 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "apps.accounts",
+    "apps.audit",
+    "apps.files",
     "apps.security",
+    "apps.security_center",
     "apps.workspace",
 ]
 
@@ -28,6 +31,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.security.middleware.FbmSessionMiddleware",
+    "apps.security_center.middleware.EmergencyLockMiddleware",
     "apps.security.middleware.SensitiveNoStoreMiddleware",
 ]
 
@@ -50,7 +54,7 @@ TEMPLATES = [
 ]
 
 
-def _postgres_database(url: str) -> dict[str, object]:
+def _postgres_database(url: str, *, search_path: str = "workspace,public") -> dict[str, object]:
     parsed = urlparse(url)
     return {
         "ENGINE": "django.db.backends.postgresql",
@@ -60,7 +64,7 @@ def _postgres_database(url: str) -> dict[str, object]:
         "HOST": parsed.hostname or "postgres",
         "PORT": parsed.port or 5432,
         "CONN_MAX_AGE": 60,
-        "OPTIONS": {"options": "-c search_path=workspace,public"},
+        "OPTIONS": {"options": f"-c search_path={search_path}"},
     }
 
 
@@ -69,6 +73,10 @@ DATABASES = {
         os.environ.get("WORKSPACE_DATABASE_URL", "postgresql://fbm_workspace@postgres:5432/fbm")
     )
 }
+if audit_writer_url := os.environ.get("AUDIT_DATABASE_URL"):
+    DATABASES["audit_writer"] = _postgres_database(audit_writer_url, search_path="audit,public")
+if audit_reader_url := os.environ.get("AUDIT_READER_DATABASE_URL"):
+    DATABASES["audit_reader"] = _postgres_database(audit_reader_url, search_path="audit,public")
 
 AUTH_USER_MODEL = "accounts.User"
 PASSWORD_HASHERS = [
@@ -103,3 +111,16 @@ FBM_MFA_CHALLENGE_ATTEMPTS = 5
 FBM_AUTH_FAILURE_LIMIT = 5
 FBM_AUTH_FAILURE_WINDOW_SECONDS = 5 * 60
 FBM_FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
+FBM_UPLOAD_MAX_BYTES = 25 * 1024 * 1024
+FBM_ZIP_MAX_FILES = 1_000
+FBM_ZIP_MAX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+FBM_ZIP_MAX_COMPRESSION_RATIO = 100
+MINIO_ENDPOINT = os.environ.get("MINIO_ENDPOINT", "http://minio:9000")
+MINIO_ACCESS_KEY = os.environ.get("MINIO_ACCESS_KEY", "")
+MINIO_SECRET_KEY = os.environ.get("MINIO_SECRET_KEY", "")
+MINIO_ATTACHMENTS_BUCKET = os.environ.get("MINIO_ATTACHMENTS_BUCKET", "fbm-attachments")
+CLAMAV_HOST = os.environ.get("CLAMAV_HOST", "clamav")
+CLAMAV_PORT = int(os.environ.get("CLAMAV_PORT", "3310"))
+CELERY_TASK_ROUTES = {
+    "apps.files.tasks.scan_attachment_task": {"queue": "security"},
+}

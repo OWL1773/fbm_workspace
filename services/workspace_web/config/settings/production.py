@@ -10,6 +10,8 @@ if not SECRET_KEY:  # noqa: F405
     raise ImproperlyConfigured("DJANGO_SECRET_KEY is required")
 if not FBM_FIELD_ENCRYPTION_KEY:  # noqa: F405
     raise ImproperlyConfigured("FIELD_ENCRYPTION_KEY is required")
+if "audit_writer" not in DATABASES or "audit_reader" not in DATABASES:  # noqa: F405
+    raise ImproperlyConfigured("AUDIT_DATABASE_URL and AUDIT_READER_DATABASE_URL are required")
 
 SECURE_HSTS_SECONDS = 31_536_000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True

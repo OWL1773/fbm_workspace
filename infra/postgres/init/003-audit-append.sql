@@ -72,8 +72,9 @@ $function$;
 RESET ROLE;
 
 REVOKE ALL ON SCHEMA audit FROM PUBLIC;
-REVOKE ALL ON TABLE audit.event FROM PUBLIC, fbm_audit_writer, fbm_workspace, fbm_finance;
+REVOKE ALL ON TABLE audit.event FROM PUBLIC, fbm_audit_writer, fbm_audit_reader, fbm_workspace, fbm_finance;
 REVOKE ALL ON FUNCTION audit.append_event(jsonb) FROM PUBLIC;
 GRANT USAGE ON SCHEMA audit TO fbm_audit_writer;
 GRANT EXECUTE ON FUNCTION audit.append_event(jsonb) TO fbm_audit_writer;
-
+GRANT USAGE ON SCHEMA audit TO fbm_audit_reader;
+GRANT SELECT ON TABLE audit.event TO fbm_audit_reader;

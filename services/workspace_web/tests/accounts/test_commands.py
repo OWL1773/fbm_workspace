@@ -3,7 +3,7 @@ from __future__ import annotations
 import stat
 
 import pytest
-from apps.accounts.models import User
+from apps.accounts.models import Role, User
 from django.core.management import call_command
 
 pytestmark = pytest.mark.django_db
@@ -27,6 +27,12 @@ def test_bootstrap_owner_reads_password_file_and_never_prints_secret(tmp_path, c
     assert stat.S_IMODE(mfa_file.stat().st_mode) == 0o600
     owner = User.objects.get(email="owner@example.test")
     assert owner.check_password("correct horse battery staple")
+    assert set(Role.objects.values_list("code", flat=True)) == {
+        "OWNER",
+        "ADMIN",
+        "AUDITOR",
+        "MEMBER",
+    }
 
 
 def test_invite_token_file_is_private_and_secret_is_not_printed(tmp_path, roles, capsys) -> None:

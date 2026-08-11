@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Центр безопасности — FBM Workspace{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div><p class="eyebrow">Только чтение</p><h1>Центр безопасности</h1></div>
+  {% if emergency_lock.is_active %}<span class="status">Аварийная блокировка активна</span>{% endif %}
+</header>
+
+<section class="panel">
+  <div class="panel-heading"><h2>Проверка цепочки аудита</h2></div>
+  {% if audit_verification %}
+    {% if audit_verification.valid %}
+      <p>Цепочка целостна. Проверено событий: {{ audit_verification.checked_events }}.</p>
+    {% else %}
+      <p class="error">Нарушение целостности с события № {{ audit_verification.first_invalid_sequence }}.</p>
+    {% endif %}
+  {% else %}
+    <p class="empty">Недоступна в этом окружении.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-heading"><h2>События аудита</h2></div>
+  <form method="get" class="filters" aria-label="Фильтры журнала аудита">
+    <label>Действие <input name="action" value="{{ request.GET.action }}" maxlength="100"></label>
+    <label>Статус
+      <select name="status">
+        <option value="">Все</option>
+        <option value="SUCCESS"{% if request.GET.status == "SUCCESS" %} selected{% endif %}>Успешно</option>
+        <option value="DENIED"{% if request.GET.status == "DENIED" %} selected{% endif %}>Отклонено</option>
+        <option value="FAILED"{% if request.GET.status == "FAILED" %} selected{% endif %}>Ошибка</option>
+      </select>
+    </label>
+    <button type="submit">Применить</button>
+  </form>
+  <div class="list">
+    {% if audit_events is not None %}
+      {% for event in audit_events %}
+        <article class="decision">
+          <h3>{{ event.payload.action }} · {{ event.payload.status }}</h3>
+          <p>№ {{ event.sequence_no }} · {{ event.timestamp|date:"d.m.Y H:i" }} · {{ event.payload.actor_channel }}</p>
+        </article>
+      {% empty %}<p class="empty">Событий по выбранным фильтрам нет.</p>{% endfor %}
+    {% else %}
+      <p class="empty">Журнал недоступен в этом окружении.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading"><h2>Сигналы</h2></div>
+  <div class="list">
+    {% for alert in alerts %}
+      <article class="decision">
+        <h3>{{ alert.rule_code }} · {{ alert.get_severity_display }}</h3>
+        <p>{{ alert.created_at|date:"d.m.Y H:i" }} · {{ alert.action }}</p>
+      </article>
+    {% empty %}<p class="empty">Открытых сигналов нет.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

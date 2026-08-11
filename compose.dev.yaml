@@ -6,6 +6,7 @@ services:
       WORKSPACE_DB_PASSWORD: dev-workspace-password
       FINANCE_DB_PASSWORD: dev-finance-password
       AUDIT_WRITER_DB_PASSWORD: dev-audit-password
+      AUDIT_READER_DB_PASSWORD: dev-audit-reader-password
       READONLY_ADAPTER_DB_PASSWORD: dev-adapter-password
     ports:
       - "127.0.0.1:${FBM_DEV_POSTGRES_PORT:-55439}:5432"
@@ -32,15 +33,23 @@ services:
       - data
       - dev-host
 
+  clamav:
+    ports:
+      - "127.0.0.1:${FBM_DEV_CLAMAV_PORT:-53310}:3310"
+    networks:
+      - data
+      - dev-host
+
   workspace-web:
     environment:
       FBM_ENV: development
       DJANGO_SECRET_KEY: synthetic-development-key-not-for-production
       WORKSPACE_DATABASE_URL: postgresql://fbm_workspace:dev-workspace-password@postgres:5432/fbm
       AUDIT_DATABASE_URL: postgresql://fbm_audit_writer:dev-audit-password@postgres:5432/fbm
+      AUDIT_READER_DATABASE_URL: postgresql://fbm_audit_reader:dev-audit-reader-password@postgres:5432/fbm
       REDIS_URL: redis://:dev-redis-password@redis:6379/0
-      MINIO_ACCESS_KEY: dev-minio
-      MINIO_SECRET_KEY: dev-minio-password
+      MINIO_ACCESS_KEY: dev-workspace-access
+      MINIO_SECRET_KEY: dev-workspace-secret
     volumes:
       - ./services/workspace_web:/app/services/workspace_web:ro
 
@@ -63,6 +72,16 @@ services:
       REDIS_URL: redis://:dev-redis-password@redis:6379/0
       MINIO_ACCESS_KEY: dev-export-access
       MINIO_SECRET_KEY: dev-export-secret
+
+  security-worker:
+    environment:
+      FBM_ENV: development
+      DJANGO_SETTINGS_MODULE: config.settings.worker
+      WORKSPACE_DATABASE_URL: postgresql://fbm_workspace:dev-workspace-password@postgres:5432/fbm
+      AUDIT_DATABASE_URL: postgresql://fbm_audit_writer:dev-audit-password@postgres:5432/fbm
+      REDIS_URL: redis://:dev-redis-password@redis:6379/0
+      MINIO_ACCESS_KEY: dev-workspace-access
+      MINIO_SECRET_KEY: dev-workspace-secret
 
 networks:
   dev-host: {}

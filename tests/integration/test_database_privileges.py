@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
 from uuid import UUID
 
 import psycopg
 import pytest
+from apps.audit.verify import AuditChainRow, verify_rows
 from psycopg import errors
 
 pytestmark = pytest.mark.integration
@@ -80,6 +83,15 @@ def test_audit_writer_can_append_but_cannot_mutate_events() -> None:
             db.execute("DELETE FROM audit.event WHERE id = %s", (event_id,))
 
 
+def test_audit_reader_is_read_only() -> None:
+    with psycopg.connect(
+        _required_url("FBM_TEST_AUDIT_READER_DATABASE_URL"), autocommit=True
+    ) as db:
+        assert _first_value(db.execute("SELECT count(*) FROM audit.event")) is not None
+        with pytest.raises(errors.InsufficientPrivilege):
+            db.execute("UPDATE audit.event SET payload = '{}'::jsonb")
+
+
 def test_audit_events_form_a_hash_chain() -> None:
     admin_url = _required_url("FBM_TEST_ADMIN_DATABASE_URL")
     audit_url = _required_url("FBM_TEST_AUDIT_DATABASE_URL")
@@ -107,3 +119,47 @@ def test_audit_events_form_a_hash_chain() -> None:
     assert rows[1][1] == rows[0][2]
     assert len(rows[0][2]) == 64
     assert len(rows[1][2]) == 64
+
+
+def test_concurrent_audit_appends_remain_one_linear_chain() -> None:
+    audit_url = _required_url("FBM_TEST_AUDIT_DATABASE_URL")
+    admin_url = _required_url("FBM_TEST_ADMIN_DATABASE_URL")
+
+    def append(index: int) -> object:
+        with psycopg.connect(audit_url, autocommit=True) as writer:
+            return _first_value(
+                writer.execute(
+                    "SELECT audit.append_event(%s::jsonb)",
+                    (f'{{"action":"concurrent.{index}","status":"SUCCESS"}}',),
+                )
+            )
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        event_ids = list(executor.map(append, range(16)))
+    with psycopg.connect(admin_url, autocommit=True) as admin:
+        rows = admin.execute(
+            "SELECT id, previous_event_hash, event_hash FROM audit.event WHERE id = ANY(%s) "
+            "ORDER BY sequence_no",
+            (event_ids,),
+        ).fetchall()
+
+    assert len(rows) == 16
+    assert len({row[0] for row in rows}) == 16
+    for previous, current in pairwise(rows):
+        assert current[1] == previous[2]
+
+
+def test_python_verifier_accepts_database_chain() -> None:
+    reader_url = _required_url("FBM_TEST_AUDIT_READER_DATABASE_URL")
+    with psycopg.connect(reader_url, autocommit=True) as reader:
+        rows = [
+            AuditChainRow(*row)
+            for row in reader.execute(
+                "SELECT sequence_no, id, timestamp, payload::text, previous_event_hash, event_hash "
+                "FROM audit.event ORDER BY sequence_no"
+            ).fetchall()
+        ]
+
+    result = verify_rows(rows)
+    assert result.valid is True
+    assert result.checked_events == len(rows)

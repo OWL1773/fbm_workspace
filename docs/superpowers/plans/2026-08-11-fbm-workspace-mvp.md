@@ -193,12 +193,12 @@ class AuditEventInput(BaseModel):
     metadata: dict[str, object] = Field(default_factory=dict)
 ```
 
-- [ ] **Step 1: Write failing tests for audit concurrent append, update/delete denial, metadata redaction and chain tamper detection.**
-- [ ] **Step 2: Write failing upload tests for traversal names, MIME spoofing, oversized files, zip bombs, quarantine and blocked download.**
-- [ ] **Step 3: Implement audit writer through the DB append function and a verifier that recomputes canonical event hashes.**
-- [ ] **Step 4: Implement private MinIO storage, server-generated object keys, magic-byte inspection, ClamAV scan workflow, checksums and authorization-at-download.**
-- [ ] **Step 5: Implement SecurityAlert rules and atomic emergency lock that revokes sessions/tokens/grants and cancels exports.**
-- [ ] **Step 6: Add owner/auditor read-only Security Center pages and reports; run audit/file/alert tests; commit `feat: add tamper evident audit and secure files`.**
+- [x] **Step 1: Write failing tests for audit concurrent append, update/delete denial, metadata redaction and chain tamper detection.**
+- [x] **Step 2: Write failing upload tests for traversal names, MIME spoofing, oversized files, zip bombs, quarantine and blocked download.**
+- [x] **Step 3: Implement audit writer through the DB append function and a verifier that recomputes canonical event hashes.**
+- [x] **Step 4: Implement private MinIO storage, server-generated object keys, magic-byte inspection, ClamAV scan workflow, checksums and authorization-at-download.**
+- [x] **Step 5: Implement SecurityAlert rules and atomic emergency-lock kernel.** It revokes the currently available sessions and object grants; OAuth-token revocation and export cancellation attach to the same transaction when those models are introduced in Tasks 8–9.
+- [x] **Step 6: Add owner/auditor read-only Security Center pages and reports; run audit/file/alert tests; commit `feat: add tamper evident audit and secure files`.**
 
 ### Task 6: Finance Engine, envelope encryption and safe summaries
 

@@ -13,6 +13,10 @@ BEGIN
     IF NOT has_function_privilege('fbm_audit_writer', 'audit.append_event(jsonb)', 'EXECUTE') THEN
         RAISE EXCEPTION 'fbm_audit_writer must execute audit.append_event';
     END IF;
+    IF NOT has_table_privilege('fbm_audit_reader', 'audit.event', 'SELECT') OR
+       has_table_privilege('fbm_audit_reader', 'audit.event', 'UPDATE') OR
+       has_table_privilege('fbm_audit_reader', 'audit.event', 'DELETE') THEN
+        RAISE EXCEPTION 'fbm_audit_reader must have read-only audit access';
+    END IF;
 END
 $verification$;
-

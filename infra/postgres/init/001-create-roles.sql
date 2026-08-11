@@ -12,6 +12,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fbm_audit_writer') THEN
         CREATE ROLE fbm_audit_writer NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
     END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fbm_audit_reader') THEN
+        CREATE ROLE fbm_audit_reader NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+    END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fbm_readonly_adapter') THEN
         CREATE ROLE fbm_readonly_adapter NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
     END IF;
@@ -22,5 +25,5 @@ ALTER ROLE fbm_migrator LOGIN PASSWORD :'migrator_password';
 ALTER ROLE fbm_workspace LOGIN PASSWORD :'workspace_password';
 ALTER ROLE fbm_finance LOGIN PASSWORD :'finance_password';
 ALTER ROLE fbm_audit_writer LOGIN PASSWORD :'audit_writer_password';
+ALTER ROLE fbm_audit_reader LOGIN PASSWORD :'audit_reader_password';
 ALTER ROLE fbm_readonly_adapter LOGIN PASSWORD :'readonly_adapter_password';
-

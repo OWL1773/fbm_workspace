@@ -26,14 +26,29 @@ class Command(BaseCommand):
             raise CommandError("bootstrap is only allowed before the first account")
         password = Path(options["password_file"]).read_text(encoding="utf-8").rstrip("\r\n")
         validate_password(password)
-        owner, _ = Role.objects.get_or_create(
-            code="OWNER", defaults={"name": "Владелец", "rank": 100}
-        )
-        required = [
-            Permission.objects.get_or_create(codename=code, defaults={"description": code})[0]
+        roles = {
+            code: Role.objects.update_or_create(
+                code=code,
+                defaults={"name": name, "rank": rank},
+            )[0]
+            for code, name, rank in (
+                ("OWNER", "Владелец", 100),
+                ("ADMIN", "Администратор", 80),
+                ("AUDITOR", "Аудитор", 60),
+                ("MEMBER", "Участник", 20),
+            )
+        }
+        required = {
+            code: Permission.objects.get_or_create(
+                codename=code, defaults={"description": code}
+            )[0]
             for code in ("project.view", "project.edit", "finance.detail")
-        ]
-        owner.permissions.add(*required)
+        }
+        roles["OWNER"].permissions.set(required.values())
+        roles["ADMIN"].permissions.set((required["project.view"], required["project.edit"]))
+        roles["AUDITOR"].permissions.clear()
+        roles["MEMBER"].permissions.set((required["project.view"],))
+        owner = roles["OWNER"]
         user = User.objects.create_user(email=options["email"], password=password, role=owner)
         enrollment = enroll_totp(user)
         payload = json.dumps(

@@ -8,7 +8,9 @@
 
 ## Локальная подготовка
 
-Требуются Python 3.13 или 3.14, Docker с Compose и `uv`.
+Требуются Python 3.13 или 3.14, Docker с Compose и `uv`. Production Linux VM должна
+иметь не менее 8 ГиБ RAM; из них ClamAV требуется минимум 3 ГиБ и предпочтительно
+4 ГиБ. Среда с 2 ГиБ RAM не подходит для одновременного запуска полного стека.
 
 ```bash
 uv sync --all-groups
@@ -25,4 +27,3 @@ uv run mypy packages services
 - [Implementation plan](docs/superpowers/plans/2026-08-11-fbm-workspace-mvp.md)
 - [Security invariants](docs/security-invariants.md)
 - [Assumptions](docs/assumptions.md)
-

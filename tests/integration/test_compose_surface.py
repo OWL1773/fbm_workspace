@@ -23,6 +23,7 @@ def _render_compose() -> dict[str, Any]:
             "WORKSPACE_DB_PASSWORD": "synthetic-workspace-password",
             "FINANCE_DB_PASSWORD": "synthetic-finance-password",
             "AUDIT_WRITER_DB_PASSWORD": "synthetic-audit-password",
+            "AUDIT_READER_DB_PASSWORD": "synthetic-audit-reader-password",
             "READONLY_ADAPTER_DB_PASSWORD": "synthetic-adapter-password",
             "REDIS_PASSWORD": "synthetic-redis-password",
             "MINIO_ROOT_USER": "synthetic-minio-user",
@@ -32,6 +33,7 @@ def _render_compose() -> dict[str, Any]:
             "MINIO_EXPORT_ACCESS_KEY": "synthetic-export-access",
             "MINIO_EXPORT_SECRET_KEY": "synthetic-export-secret",
             "DJANGO_SECRET_KEY": "synthetic-django-key-with-more-than-32-characters",
+            "FIELD_ENCRYPTION_KEY": "synthetic-field-encryption-key",
         }
     )
     result = subprocess.run(  # noqa: S603 - fixed argv through resolved Docker executable
@@ -50,9 +52,7 @@ def test_only_caddy_publishes_production_ports() -> None:
     services = config["services"]
 
     published = {
-        name: service.get("ports", [])
-        for name, service in services.items()
-        if service.get("ports")
+        name: service.get("ports", []) for name, service in services.items() if service.get("ports")
     }
 
     assert set(published) == {"caddy"}
@@ -92,7 +92,44 @@ def test_application_services_never_receive_minio_root_credentials() -> None:
     root_user = services["minio"]["environment"]["MINIO_ROOT_USER"]
     root_password = services["minio"]["environment"]["MINIO_ROOT_PASSWORD"]
 
-    for service_name in ("workspace-web", "export-worker"):
+    for service_name in ("workspace-web", "security-worker", "export-worker"):
         environment = services[service_name]["environment"]
         assert environment["MINIO_ACCESS_KEY"] != root_user
         assert environment["MINIO_SECRET_KEY"] != root_password
+
+
+def test_file_scanner_has_only_workspace_object_store_and_no_finance_path() -> None:
+    config = _render_compose()
+    services = config["services"]
+    scanner = services["security-worker"]
+    workspace = services["workspace-web"]
+    exporter = services["export-worker"]
+
+    assert set(scanner["networks"]) == {"data"}
+    assert "FINANCE_ENGINE_URL" not in scanner["environment"]
+    assert scanner["environment"]["MINIO_ACCESS_KEY"] == workspace["environment"][
+        "MINIO_ACCESS_KEY"
+    ]
+    assert scanner["environment"]["MINIO_ACCESS_KEY"] != exporter["environment"][
+        "MINIO_ACCESS_KEY"
+    ]
+    assert scanner["command"][-1] == "security"
+
+
+def test_clamav_healthcheck_uses_the_service_tcp_interface() -> None:
+    config = _render_compose()
+    clamav = config["services"]["clamav"]
+
+    assert clamav["environment"]["CLAMD_CONF_ConcurrentDatabaseReload"] == "no"
+    assert "127.0.0.1 3310" in " ".join(clamav["healthcheck"]["test"])
+    assert clamav["command"] == ["/bin/sh", "/opt/fbm/run-clamav.sh"]
+    assert int(clamav["deploy"]["resources"]["reservations"]["memory"]) >= 3 * 1024**3
+
+
+def test_object_store_clients_wait_for_private_bucket_provisioning() -> None:
+    services = _render_compose()["services"]
+
+    for service_name in ("workspace-web", "security-worker", "export-worker"):
+        assert services[service_name]["depends_on"]["minio-init"]["condition"] == (
+            "service_completed_successfully"
+        )
