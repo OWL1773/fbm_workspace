@@ -62,9 +62,9 @@
 - Consumes: production Compose environment and Superset APIs.
 - Produces: deployed catalog available through current Workspace/MCP tools.
 
-- [ ] Validate secret ownership/mode and JSON keys without printing values.
-- [ ] Build the new immutable application image and recreate affected services.
-- [ ] Run the provisioning command inside the production service.
-- [ ] Execute safe aggregate questions through the Workspace/MCP path and confirm no SQL, credentials or excluded fields are returned.
-- [ ] Run health, focused/full tests, static checks and secret scan.
-- [ ] Create and verify an encrypted production backup.
+- [x] Validate secret ownership/mode and JSON keys without printing values.
+- [x] Build the new immutable application image and recreate affected services.
+- [x] Run the provisioning command inside the production service.
+- [x] Execute safe aggregate questions through the Workspace/MCP path and confirm no SQL, credentials or excluded fields are returned.
+- [x] Run health, focused/full tests, static checks and secret scan.
+- [x] Create and verify an encrypted production backup in an isolated restore project, then remove only the temporary restore state.
