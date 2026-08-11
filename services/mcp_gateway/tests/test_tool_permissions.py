@@ -23,6 +23,7 @@ async def test_central_guard_enforces_scope_and_write_idempotency() -> None:
     actor = ActorContext(user_id=uuid4(), client_id="codex", scopes=frozenset({"mcp:read"}))
 
     await guard.invoke("fbm_list_projects", actor=actor, arguments={})
+    await guard.invoke("fbm_search_contracts", actor=actor, arguments={"query": "договор"})
     with pytest.raises(ToolDenied, match="Недостаточно прав"):
         await guard.invoke(
             "fbm_create_task",

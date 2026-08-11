@@ -220,7 +220,7 @@ def test_acceptance_criterion_has_executable_evidence(criterion: Criterion) -> N
         )
 
 
-def test_mcp_catalog_is_exactly_the_implemented_ten_tool_allowlist() -> None:
+def test_mcp_catalog_is_exactly_the_implemented_eleven_tool_allowlist() -> None:
     catalog = json.loads((PROJECT_ROOT / "docs/openapi/mcp-tools.json").read_text())
     documented = {tool["name"] for tool in catalog["tools"]}
     expected = {
@@ -230,6 +230,7 @@ def test_mcp_catalog_is_exactly_the_implemented_ten_tool_allowlist() -> None:
         "fbm_query_dataset",
         "fbm_get_product_cost_summary",
         "fbm_get_export_status",
+        "fbm_search_contracts",
         "fbm_create_task",
         "fbm_add_task_comment",
         "fbm_request_export",

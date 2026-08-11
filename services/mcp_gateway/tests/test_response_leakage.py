@@ -39,6 +39,19 @@ def test_mcp_tool_names_and_schemas_have_no_raw_access_surface() -> None:
 
     server = build_server(service_token="test-secret", public_origin="https://fbm.internal")
     tools = server._tool_manager.list_tools()
+    assert {tool.name for tool in tools} == {
+        "fbm_list_projects",
+        "fbm_get_project",
+        "fbm_list_datasets",
+        "fbm_query_dataset",
+        "fbm_get_product_cost_summary",
+        "fbm_get_export_status",
+        "fbm_search_contracts",
+        "fbm_create_task",
+        "fbm_add_task_comment",
+        "fbm_request_export",
+        "fbm_set_emergency_lock",
+    }
     serialized = json.dumps(
         [
             {"name": tool.name, "description": tool.description, "schema": tool.parameters}

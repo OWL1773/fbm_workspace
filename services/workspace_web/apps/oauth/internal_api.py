@@ -23,6 +23,7 @@ from apps.catalog.permissions import can_use_dataset, field_is_allowed
 from apps.catalog.policy import QueryDenied, plan_query
 from apps.catalog.query_schema import SemanticQuery
 from apps.catalog.services import execute_plan
+from apps.contracts.services import ContractSearchQuery, ContractSearchResult, search_contracts
 from apps.estimates.finance_client import FinanceRateLimited, FinanceUnavailable
 from apps.estimates.services import request_team_estimate
 from apps.exports.models import ExportRequest
@@ -47,6 +48,7 @@ SAFE_TOOL_NAMES = frozenset(
         "fbm_query_dataset",
         "fbm_get_product_cost_summary",
         "fbm_get_export_status",
+        "fbm_search_contracts",
         "fbm_create_task",
         "fbm_add_task_comment",
         "fbm_request_export",
@@ -112,6 +114,25 @@ class ExportStatusInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     export_id: UUID
+
+
+class ContractSearchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(min_length=1, max_length=500)
+    year: int | None = Field(default=None, ge=1900, le=2200)
+    document_kind: Literal[
+        "CONTRACT",
+        "ADDENDUM",
+        "SPECIFICATION",
+        "APPENDIX",
+        "ESTIMATE",
+        "PROPOSAL",
+        "ACT",
+        "OTHER",
+    ] | None = None
+    contract_id: UUID | None = None
+    limit: int = Field(default=5, ge=1, le=5)
 
 
 class CreateTaskInput(BaseModel):
@@ -241,6 +262,36 @@ def _export_summary(export: ExportRequest) -> dict[str, object]:
     }
 
 
+def _contract_summary(result: ContractSearchResult) -> dict[str, object]:
+    return {
+        "document_id": str(result.document_id),
+        "contract_id": str(result.contract_id),
+        "title": result.title,
+        "document_kind": result.document_kind,
+        "document_date": result.document_date.isoformat() if result.document_date else None,
+        "contract_number": result.contract_number,
+        "counterparty": result.counterparty,
+        "subject": result.subject,
+        "status": result.status,
+        "total_amount": result.total_amount,
+        "currency": result.currency,
+        "valid_from": result.valid_from.isoformat() if result.valid_from else None,
+        "valid_until": result.valid_until.isoformat() if result.valid_until else None,
+        "key_terms": result.key_terms,
+        "risks": list(result.risks),
+        "metadata": result.metadata,
+        "snippets": [
+            {
+                "source_name": snippet.source_name,
+                "locator_type": snippet.locator_type,
+                "locator": snippet.locator,
+                "text": snippet.text,
+            }
+            for snippet in result.snippets
+        ],
+    }
+
+
 def _dispatch(
     actor: User, tool: str, arguments: dict[str, Any], *, correlation_id: UUID
 ) -> dict[str, Any]:
@@ -298,6 +349,19 @@ def _dispatch(
         if not can_use_dataset(actor, export.dataset, "dataset.export"):
             raise PermissionDenied("export unavailable")
         return _export_summary(export)
+    if tool == "fbm_search_contracts":
+        search_input = ContractSearchInput.model_validate(arguments)
+        results = search_contracts(
+            actor,
+            ContractSearchQuery(
+                query=search_input.query,
+                year=search_input.year,
+                document_kind=search_input.document_kind,
+                contract_id=search_input.contract_id,
+                limit=search_input.limit,
+            ),
+        )
+        return {"results": [_contract_summary(result) for result in results]}
     if tool == "fbm_create_task":
         task_input = CreateTaskInput.model_validate(arguments)
         task = create_task(

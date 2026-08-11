@@ -173,6 +173,146 @@ def test_internal_endpoint_rejects_unknown_tools_and_missing_service_auth(
     assert _call(client, member.id, "fbm_query_dataset", {"sql": "select 1"}).status_code == 400
 
 
+def test_contract_search_is_bounded_permission_aware_and_audited(
+    client, roles, monkeypatch
+) -> None:
+    from apps.accounts.models import ProjectPermission, User
+    from apps.contracts.models import Contract, ContractChunk, ContractDocument
+    from apps.files.models import Attachment
+    from apps.workspace.models import Client, Project, ProjectMember
+
+    member = User.objects.create_user(email="mcp-contracts@example.test", role=roles["member"])
+    project = Project.objects.create(
+        client=Client.objects.create(name="Внутренние проекты", slug="mcp-contracts"),
+        name="Договоры",
+        code="MCP-CONTRACTS",
+        created_by=member,
+    )
+    ProjectMember.objects.create(project=project, user=member)
+    ProjectPermission.objects.create(
+        project_id=project.id,
+        user=member,
+        permission=roles["permissions"]["project.view"],
+    )
+    contract = Contract.objects.create(
+        project=project,
+        family_key="MCP-1",
+        title="Поддержка платформы",
+        normalized_number="MCP-1",
+        counterparty="ООО Тест",
+        subject="Ежемесячная поддержка",
+        key_terms={"payment_terms": "После акта"},
+    )
+    attachment = Attachment.objects.create(
+        project=project,
+        uploaded_by=member,
+        original_name="contract-mcp-1.pdf",
+        object_key="clean/mcp-contract-1",
+        declared_mime="application/pdf",
+        detected_mime="application/pdf",
+        size_bytes=100,
+        sha256="8" * 64,
+        status=Attachment.Status.CLEAN,
+    )
+    document = ContractDocument.objects.create(
+        project=project,
+        contract=contract,
+        attachment=attachment,
+        title="Договор MCP-1",
+        kind=ContractDocument.Kind.CONTRACT,
+        sha256="8" * 64,
+        extraction_method=ContractDocument.ExtractionMethod.TEXT,
+        extraction_status=ContractDocument.ExtractionStatus.READY,
+        locator_count=2,
+    )
+    ContractChunk.objects.create(
+        document=document,
+        locator_type=ContractChunk.LocatorType.PAGE,
+        locator="3",
+        ordinal=1,
+        text="Ежемесячная поддержка включает мониторинг доступности.",
+        text_sha256="9" * 64,
+    )
+    ContractChunk.objects.create(
+        document=document,
+        locator_type=ContractChunk.LocatorType.PAGE,
+        locator="9",
+        ordinal=2,
+        text="SALARY-CANARY персональная зарплата",
+        text_sha256="a" * 64,
+        is_restricted=True,
+        restricted_reason="PERSONAL_COMPENSATION",
+    )
+    events = []
+    monkeypatch.setattr("apps.oauth.internal_api._record", events.append)
+
+    response = _call(
+        client,
+        member.id,
+        "fbm_search_contracts",
+        {"query": "ежемесячная поддержка", "limit": 5},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store, max-age=0"
+    assert len(response.json()["results"]) == 1
+    result = response.json()["results"][0]
+    assert set(result) == {
+        "document_id",
+        "contract_id",
+        "title",
+        "document_kind",
+        "document_date",
+        "contract_number",
+        "counterparty",
+        "subject",
+        "status",
+        "total_amount",
+        "currency",
+        "valid_from",
+        "valid_until",
+        "key_terms",
+        "risks",
+        "metadata",
+        "snippets",
+    }
+    assert result["snippets"] == [
+        {
+            "source_name": "contract-mcp-1.pdf",
+            "locator_type": "PAGE",
+            "locator": "3",
+            "text": "Ежемесячная поддержка включает мониторинг доступности.",
+        }
+    ]
+    serialized = response.content.decode()
+    assert "SALARY-CANARY" not in serialized
+    assert "object_key" not in serialized
+    assert len(events) == 1
+    assert events[0].action == "mcp.tool.search_contracts"
+    assert events[0].metadata["decision"] == "ALLOW"
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"query": "", "limit": 5},
+        {"query": "договор", "limit": 6},
+        {"query": "договор", "unknown": True},
+    ],
+)
+def test_contract_search_rejects_unbounded_or_extra_input(
+    client, channel_catalog, arguments
+) -> None:
+    response = _call(
+        client,
+        channel_catalog["member"].id,
+        "fbm_search_contracts",
+        arguments,
+    )
+
+    assert response.status_code == 400
+
+
 def test_internal_exception_is_generic_and_does_not_log_private_canary(
     client, channel_catalog, monkeypatch, caplog
 ) -> None:

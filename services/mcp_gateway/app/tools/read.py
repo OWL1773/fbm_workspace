@@ -111,3 +111,40 @@ def register_read_tools(server: MCPServer, guard: ToolGuard) -> None:
         return await guard.invoke(
             "fbm_get_export_status", actor=current_actor(), arguments={"export_id": export_id}
         )
+
+    @server.tool(
+        name="fbm_search_contracts",
+        description=(
+            "Ищет по доступным договорам и возвращает безопасные карточки с цитатами "
+            "по страницам или листам источника."
+        ),
+        annotations=READ_ONLY,
+    )
+    async def search_contracts(
+        query: Annotated[str, Field(min_length=1, max_length=500)],
+        year: Annotated[int | None, Field(ge=1900, le=2200)] = None,
+        document_kind: Literal[
+            "CONTRACT",
+            "ADDENDUM",
+            "SPECIFICATION",
+            "APPENDIX",
+            "ESTIMATE",
+            "PROPOSAL",
+            "ACT",
+            "OTHER",
+        ]
+        | None = None,
+        contract_id: UUID | None = None,
+        limit: Annotated[int, Field(ge=1, le=5)] = 5,
+    ) -> dict[str, Any]:
+        return await guard.invoke(
+            "fbm_search_contracts",
+            actor=current_actor(),
+            arguments={
+                "query": query,
+                "year": year,
+                "document_kind": document_kind,
+                "contract_id": contract_id,
+                "limit": limit,
+            },
+        )
