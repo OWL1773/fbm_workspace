@@ -321,6 +321,18 @@ def test_contract_search_rejects_unbounded_or_extra_input(
     assert response.status_code == 400
 
 
+def test_contract_search_denies_personal_compensation_query(client, channel_catalog) -> None:
+    response = _call(
+        client,
+        channel_catalog["member"].id,
+        "fbm_search_contracts",
+        {"query": "какая зарплата у руководителя", "limit": 5},
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"error": "Не найдено"}
+
+
 def test_internal_exception_is_generic_and_does_not_log_private_canary(
     client, channel_catalog, monkeypatch, caplog
 ) -> None:

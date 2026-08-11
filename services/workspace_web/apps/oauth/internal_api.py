@@ -352,6 +352,8 @@ def _dispatch(
         return _export_summary(export)
     if tool == "fbm_search_contracts":
         search_input = ContractSearchInput.model_validate(arguments)
+        if contains_personal_compensation(search_input.query):
+            raise PermissionDenied("contract search unavailable")
         results = search_contracts(
             actor,
             ContractSearchQuery(
