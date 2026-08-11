@@ -1,0 +1,254 @@
+name: fbm-workspace
+
+x-app-security: &app-security
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  tmpfs:
+    - /tmp:size=128m,mode=1777
+
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      FBM_DOMAIN: ${FBM_DOMAIN:-fbm.internal}
+      FBM_FINANCE_DOMAIN: ${FBM_FINANCE_DOMAIN:-finance.fbm.local}
+    ports:
+      - target: 443
+        published: "443"
+        protocol: tcp
+      - target: 8443
+        published: "8443"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+      - app
+    depends_on:
+      workspace-web:
+        condition: service_healthy
+      mcp-gateway:
+        condition: service_healthy
+
+  workspace-web:
+    <<: *app-security
+    image: fbm/workspace-web:${FBM_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/workspace_web/Dockerfile
+    environment:
+      FBM_ENV: production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
+      WORKSPACE_DATABASE_URL: postgresql://fbm_workspace:${WORKSPACE_DB_PASSWORD:?WORKSPACE_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
+      AUDIT_DATABASE_URL: postgresql://fbm_audit_writer:${AUDIT_WRITER_DB_PASSWORD:?AUDIT_WRITER_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
+      FINANCE_ENGINE_URL: http://finance-engine:8001
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_WORKSPACE_ACCESS_KEY:?MINIO_WORKSPACE_ACCESS_KEY is required}
+      MINIO_SECRET_KEY: ${MINIO_WORKSPACE_SECRET_KEY:?MINIO_WORKSPACE_SECRET_KEY is required}
+    networks:
+      - app
+      - data
+      - finance
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      finance-engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  finance-engine:
+    <<: *app-security
+    image: fbm/finance-engine:${FBM_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/finance_engine/Dockerfile
+    environment:
+      FBM_ENV: production
+      FINANCE_DATABASE_URL: postgresql://fbm_finance:${FINANCE_DB_PASSWORD:?FINANCE_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
+      FINANCE_MASTER_KEY_FILE: /run/secrets/finance_master_key
+    secrets:
+      - finance_master_key
+    networks:
+      - data
+      - finance
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  mcp-gateway:
+    <<: *app-security
+    image: fbm/mcp-gateway:${FBM_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/mcp_gateway/Dockerfile
+    environment:
+      FBM_ENV: production
+      FBM_PUBLIC_ORIGIN: https://${FBM_DOMAIN:-fbm.internal}
+      WORKSPACE_INTERNAL_URL: http://workspace-web:8000/internal/v1
+    networks:
+      - app
+    depends_on:
+      workspace-web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/healthz', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  export-worker:
+    <<: *app-security
+    image: fbm/export-worker:${FBM_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/export_worker/Dockerfile
+    environment:
+      FBM_ENV: production
+      WORKSPACE_INTERNAL_URL: http://workspace-web:8000/internal/v1
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_EXPORT_ACCESS_KEY:?MINIO_EXPORT_ACCESS_KEY is required}
+      MINIO_SECRET_KEY: ${MINIO_EXPORT_SECRET_KEY:?MINIO_EXPORT_SECRET_KEY is required}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+    networks:
+      - app
+      - data
+    depends_on:
+      workspace-web:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from pathlib import Path; assert b'celery' in Path('/proc/1/cmdline').read_bytes()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  postgres:
+    image: postgres:18.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fbm}
+      POSTGRES_USER: ${POSTGRES_USER:-fbm_root}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?POSTGRES_SUPERUSER_PASSWORD is required}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?MIGRATOR_DB_PASSWORD is required}
+      WORKSPACE_DB_PASSWORD: ${WORKSPACE_DB_PASSWORD:?WORKSPACE_DB_PASSWORD is required}
+      FINANCE_DB_PASSWORD: ${FINANCE_DB_PASSWORD:?FINANCE_DB_PASSWORD is required}
+      AUDIT_WRITER_DB_PASSWORD: ${AUDIT_WRITER_DB_PASSWORD:?AUDIT_WRITER_DB_PASSWORD is required}
+      READONLY_ADAPTER_DB_PASSWORD: ${READONLY_ADAPTER_DB_PASSWORD:?READONLY_ADAPTER_DB_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./infra/postgres/init/000-init.sh:/docker-entrypoint-initdb.d/000-init.sh:ro
+      - ./infra/postgres/init:/opt/fbm/sql:ro
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:8.2-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis_data:/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-07-23T15-54-02Z
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+    volumes:
+      - minio_data:/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - clamav_data:/var/lib/clamav
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping", "1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+networks:
+  edge: {}
+  app:
+    internal: true
+  finance:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}
+  postgres_data: {}
+  redis_data: {}
+  minio_data: {}
+  clamav_data: {}
+
+secrets:
+  finance_master_key:
+    file: ${FINANCE_MASTER_KEY_PATH:-./secrets/finance_master_key}

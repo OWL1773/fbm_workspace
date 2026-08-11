@@ -1,0 +1,68 @@
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: dev-root-password
+      MIGRATOR_DB_PASSWORD: dev-migrator-password
+      WORKSPACE_DB_PASSWORD: dev-workspace-password
+      FINANCE_DB_PASSWORD: dev-finance-password
+      AUDIT_WRITER_DB_PASSWORD: dev-audit-password
+      READONLY_ADAPTER_DB_PASSWORD: dev-adapter-password
+    ports:
+      - "127.0.0.1:${FBM_DEV_POSTGRES_PORT:-55439}:5432"
+    networks:
+      - data
+      - dev-host
+
+  redis:
+    environment:
+      REDIS_PASSWORD: dev-redis-password
+    ports:
+      - "127.0.0.1:${FBM_DEV_REDIS_PORT:-56379}:6379"
+    networks:
+      - data
+      - dev-host
+
+  minio:
+    environment:
+      MINIO_ROOT_USER: dev-minio
+      MINIO_ROOT_PASSWORD: dev-minio-password
+    ports:
+      - "127.0.0.1:${FBM_DEV_MINIO_PORT:-59000}:9000"
+    networks:
+      - data
+      - dev-host
+
+  workspace-web:
+    environment:
+      FBM_ENV: development
+      DJANGO_SECRET_KEY: synthetic-development-key-not-for-production
+      WORKSPACE_DATABASE_URL: postgresql://fbm_workspace:dev-workspace-password@postgres:5432/fbm
+      AUDIT_DATABASE_URL: postgresql://fbm_audit_writer:dev-audit-password@postgres:5432/fbm
+      REDIS_URL: redis://:dev-redis-password@redis:6379/0
+      MINIO_ACCESS_KEY: dev-minio
+      MINIO_SECRET_KEY: dev-minio-password
+    volumes:
+      - ./services/workspace_web:/app/services/workspace_web:ro
+
+  finance-engine:
+    environment:
+      FBM_ENV: development
+      FINANCE_DATABASE_URL: postgresql://fbm_finance:dev-finance-password@postgres:5432/fbm
+    volumes:
+      - ./services/finance_engine:/app/services/finance_engine:ro
+
+  mcp-gateway:
+    environment:
+      FBM_ENV: development
+    volumes:
+      - ./services/mcp_gateway:/app/services/mcp_gateway:ro
+
+  export-worker:
+    environment:
+      FBM_ENV: development
+      REDIS_URL: redis://:dev-redis-password@redis:6379/0
+      MINIO_ACCESS_KEY: dev-export-access
+      MINIO_SECRET_KEY: dev-export-secret
+
+networks:
+  dev-host: {}

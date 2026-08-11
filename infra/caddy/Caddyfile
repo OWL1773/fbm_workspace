@@ -1,0 +1,57 @@
+{
+	admin off
+	email off
+}
+
+(security_headers) {
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+}
+
+https://{$FBM_DOMAIN:fbm.internal} {
+	tls internal
+	import security_headers
+	request_body {
+		max_size 25MB
+	}
+
+	@finance path /finance /finance/*
+	respond @finance 404
+
+	handle /mcp* {
+		reverse_proxy mcp-gateway:8002 {
+			transport http {
+				response_header_timeout 65s
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy workspace-web:8000 {
+			transport http {
+				response_header_timeout 65s
+			}
+		}
+	}
+}
+
+https://{$FBM_FINANCE_DOMAIN:finance.fbm.local}:8443 {
+	tls internal
+	import security_headers
+	header Cache-Control "no-store, max-age=0"
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy workspace-web:8000 {
+		header_up X-FBM-Finance-Origin true
+		transport http {
+			response_header_timeout 30s
+		}
+	}
+}

@@ -47,6 +47,7 @@ members = ["packages/fbm_common"]
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
 testpaths = ["packages", "services", "tests"]
+markers = ["integration: requires local Docker-backed dependencies"]
 pythonpath = [
   "packages/fbm_common/src",
   "services/workspace_web",
@@ -71,4 +72,3 @@ mypy_path = ["packages/fbm_common/src"]
 
 [tool.bandit]
 exclude_dirs = ["tests", ".venv", ".worktrees"]
-

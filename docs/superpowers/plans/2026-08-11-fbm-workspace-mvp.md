@@ -99,12 +99,12 @@ CREATE FUNCTION audit.append_event(payload jsonb) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, audit;
 ```
 
-- [ ] **Step 1: Write failing privilege tests.** Connect as each role and assert `fbm_workspace` cannot select `finance.sensitive_rate`, `fbm_finance` cannot select unrelated workspace business tables, and audit writer cannot update/delete.
-- [ ] **Step 2: Write failing topology inspection.** Parse both Compose files and assert only Caddy publishes host ports and production services use internal networks.
-- [ ] **Step 3: Add SQL bootstrap.** Revoke `PUBLIC` schema privileges; grant exact schema usage; implement audit append under `SECURITY DEFINER`, fixed `search_path`, transaction advisory lock and SHA-256 hash chaining; add immutable update/delete trigger.
-- [ ] **Step 4: Add production and development Compose definitions.** Run `export-worker` as a distinct Celery service with no published port and only the credentials needed for Redis, internal Django/adapter APIs and export MinIO prefix. Include healthchecks for PostgreSQL, Redis, MinIO, ClamAV, web, finance, MCP and worker; do not mount Docker socket or production env into devcontainer.
-- [ ] **Step 5: Add Caddy routes.** Route `/mcp` only to gateway and all other team routes to Django, set CSP/security/no-store headers for sensitive paths, restrict body size and disable the admin API listener.
-- [ ] **Step 6: Start dependencies, run privilege/topology tests, run `docker compose config --quiet`, and commit `feat: enforce runtime and database isolation`.**
+- [x] **Step 1: Write failing privilege tests.** Connect as each role and assert `fbm_workspace` cannot select `finance.sensitive_rate`, `fbm_finance` cannot select unrelated workspace business tables, and audit writer cannot update/delete.
+- [x] **Step 2: Write failing topology inspection.** Parse both Compose files and assert only Caddy publishes host ports and production services use internal networks.
+- [x] **Step 3: Add SQL bootstrap.** Revoke `PUBLIC` schema privileges; grant exact schema usage; implement audit append under `SECURITY DEFINER`, fixed `search_path`, transaction advisory lock and SHA-256 hash chaining; add immutable update/delete trigger.
+- [x] **Step 4: Add production and development Compose definitions.** Run `export-worker` as a distinct Celery service with no published port and only the credentials needed for Redis, internal Django/adapter APIs and export MinIO prefix. Include healthchecks for PostgreSQL, Redis, MinIO, ClamAV, web, finance, MCP and worker; do not mount Docker socket or production env into devcontainer.
+- [x] **Step 5: Add Caddy routes.** Route `/mcp` only to gateway and all other team routes to Django, set CSP/security/no-store headers for sensitive paths, restrict body size and disable the admin API listener.
+- [x] **Step 6: Start dependencies, run privilege/topology tests, run `docker compose config --quiet`, and commit `feat: enforce runtime and database isolation`.**
 
 ### Task 3: Django security kernel, users, sessions and MFA
 
