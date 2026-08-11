@@ -9,6 +9,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.worktrees/
 node_modules/
 dist/
 build/
@@ -16,4 +17,3 @@ coverage.xml
 htmlcov/
 playwright-report/
 test-results/
-
