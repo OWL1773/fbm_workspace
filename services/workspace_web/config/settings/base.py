@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.audit",
     "apps.catalog",
+    "apps.contracts",
     "apps.estimates",
     "apps.exports",
     "apps.files",
