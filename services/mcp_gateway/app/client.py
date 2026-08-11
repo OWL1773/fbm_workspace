@@ -51,6 +51,7 @@ class WorkspaceInternalClient:
                         "X-FBM-Actor-ID": str(actor_id),
                         "X-FBM-Client-ID": client_id,
                         "X-Correlation-ID": str(correlation_id),
+                        "X-Forwarded-Proto": "https",
                     },
                     json={
                         "tool": tool_name,

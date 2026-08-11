@@ -67,7 +67,7 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings.production
       FBM_PUBLIC_ORIGIN: https://${FBM_DOMAIN:-fbm.internal}
       FBM_MCP_RESOURCE: https://${FBM_DOMAIN:-fbm.internal}/mcp
-      FBM_ALLOWED_HOSTS: ${FBM_ALLOWED_HOSTS:-fbm.internal,finance.fbm.local}
+      FBM_ALLOWED_HOSTS: ${FBM_ALLOWED_HOSTS:-fbm.internal,finance.fbm.local},workspace-web
       FBM_CSRF_TRUSTED_ORIGINS: ${FBM_CSRF_TRUSTED_ORIGINS:-https://fbm.internal,https://finance.fbm.local:8443}
       FBM_TIME_ZONE: ${FBM_TIME_ZONE:-Europe/Moscow}
       FBM_MIN_FREE_BYTES: ${FBM_MIN_FREE_BYTES:-5368709120}

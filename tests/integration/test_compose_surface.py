@@ -247,6 +247,7 @@ def test_workspace_healthcheck_uses_the_configured_tls_origin() -> None:
     workspace = _render_compose()["services"]["workspace-web"]
     health_command = " ".join(workspace["healthcheck"]["test"])
 
+    assert "workspace-web" in workspace["environment"]["FBM_ALLOWED_HOSTS"].split(",")
     assert "FBM_ALLOWED_HOSTS" in health_command
     assert "X-Forwarded-Proto" in health_command
 

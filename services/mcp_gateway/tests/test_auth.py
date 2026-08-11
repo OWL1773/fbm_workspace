@@ -122,8 +122,36 @@ def test_authenticated_streamable_http_initializes_and_lists_only_allowlisted_to
             "fbm_query_dataset",
             "fbm_get_product_cost_summary",
             "fbm_get_export_status",
+            "fbm_search_contracts",
             "fbm_create_task",
             "fbm_add_task_comment",
             "fbm_request_export",
             "fbm_set_emergency_lock",
         }
+
+
+@pytest.mark.asyncio
+async def test_internal_client_marks_request_as_forwarded_https() -> None:
+    from uuid import uuid4
+
+    from services.mcp_gateway.app.client import WorkspaceInternalClient
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["X-Forwarded-Proto"] == "https"
+        return httpx.Response(200, json={"results": []})
+
+    client = WorkspaceInternalClient(
+        base_url="http://workspace-web:8000/internal/v1",
+        service_token="service-secret",
+        transport=httpx.MockTransport(handler),
+    )
+    result = await client.execute(
+        tool_name="fbm_search_contracts",
+        actor_id=uuid4(),
+        client_id="codex-test",
+        correlation_id=uuid4(),
+        arguments={"query": "договор"},
+        idempotency_key="",
+    )
+
+    assert result == {"results": []}
