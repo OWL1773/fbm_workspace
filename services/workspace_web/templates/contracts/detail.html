@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}{{ contract.title }} — FBM{% endblock %}
+
+{% block content %}
+<article class="mx-auto max-w-6xl space-y-8">
+  <header>
+    <a class="text-sm text-cyan-300" href="{% url 'contracts:index' %}">← Все договоры</a>
+    <p class="mt-6 text-sm uppercase tracking-widest text-cyan-300">{{ contract.normalized_number }}</p>
+    <h1 class="mt-2 text-3xl font-semibold">{{ contract.title }}</h1>
+    <p class="mt-2 text-lg text-slate-300">{{ contract.counterparty }}</p>
+  </header>
+
+  <dl class="grid gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-3">
+    <div><dt class="text-sm text-slate-500">Статус</dt><dd>{{ contract.get_status_display }}</dd></div>
+    <div><dt class="text-sm text-slate-500">Подписан</dt><dd>{{ contract.signed_on|date:"d.m.Y"|default:"—" }}</dd></div>
+    <div><dt class="text-sm text-slate-500">Действует до</dt><dd>{{ contract.valid_until|date:"d.m.Y"|default:"—" }}</dd></div>
+    <div class="md:col-span-3"><dt class="text-sm text-slate-500">Предмет</dt><dd>{{ contract.subject|default:"—" }}</dd></div>
+  </dl>
+
+  {% if contract.key_terms or contract.risks %}
+    <section class="grid gap-5 md:grid-cols-2">
+      <div class="rounded-2xl border border-slate-800 p-5">
+        <h2 class="text-xl font-medium">Ключевые условия</h2>
+        <dl class="mt-4 space-y-3">
+          {% for key, value in contract.key_terms.items %}
+            <div><dt class="text-sm text-slate-500">{{ key }}</dt><dd>{{ value }}</dd></div>
+          {% empty %}<p class="text-slate-500">Не заполнено.</p>{% endfor %}
+        </dl>
+      </div>
+      <div class="rounded-2xl border border-slate-800 p-5">
+        <h2 class="text-xl font-medium">Риски</h2>
+        <ul class="mt-4 list-disc space-y-2 pl-5">
+          {% for risk in contract.risks %}<li>{{ risk }}</li>{% empty %}<li class="list-none text-slate-500">Не отмечены.</li>{% endfor %}
+        </ul>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="space-y-5">
+    <h2 class="text-2xl font-semibold">Документы и источники</h2>
+    {% for document in contract.visible_documents %}
+      <article class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-sm text-cyan-300">{{ document.get_kind_display }}</p>
+            <h3 class="text-xl font-medium">{{ document.title }}</h3>
+          </div>
+          <a class="rounded-lg border border-slate-700 px-3 py-2 text-sm"
+             href="{% url 'files:download' document.attachment_id %}">Оригинал</a>
+        </div>
+        {% if document.structured_metadata %}
+          <dl class="mt-4 grid gap-3 md:grid-cols-2">
+            {% for key, value in document.structured_metadata.items %}
+              <div><dt class="text-sm text-slate-500">{{ key }}</dt><dd>{{ value }}</dd></div>
+            {% endfor %}
+          </dl>
+        {% endif %}
+        <div class="mt-5 space-y-3">
+          {% for chunk in document.visible_chunks %}
+            <details class="rounded-xl border border-slate-800 p-4">
+              <summary class="cursor-pointer text-sm text-cyan-300">
+                {% if chunk.locator_type == "PAGE" %}Страница {{ chunk.locator }}{% elif chunk.locator_type == "SHEET" %}Лист {{ chunk.locator }}{% else %}Раздел {{ chunk.locator }}{% endif %}
+              </summary>
+              <p class="mt-3 whitespace-pre-wrap text-sm text-slate-300">{{ chunk.text }}</p>
+            </details>
+          {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+</article>
+{% endblock %}

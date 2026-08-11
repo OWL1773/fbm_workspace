@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Договоры — FBM{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-6xl space-y-6">
+  <header>
+    <p class="text-sm uppercase tracking-widest text-cyan-300">База знаний</p>
+    <h1 class="mt-2 text-3xl font-semibold">Договоры</h1>
+    <p class="mt-2 text-slate-400">Карточки, версии и цитаты из проверенных оригиналов.</p>
+  </header>
+
+  <form class="flex gap-3" method="get" role="search">
+    <label class="sr-only" for="contract-query">Поиск по договорам</label>
+    <input class="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3"
+           id="contract-query" name="q" maxlength="500" value="{{ query }}"
+           placeholder="Номер, контрагент, предмет или условие">
+    <button class="rounded-xl bg-cyan-400 px-5 py-3 font-medium text-slate-950" type="submit">
+      Найти
+    </button>
+  </form>
+
+  {% if query %}
+    <p class="text-sm text-slate-400">Найдено: {{ results|length }}</p>
+    <div class="space-y-4">
+      {% for result in results %}
+        <article class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-sm text-cyan-300">{{ result.document_kind }} · {{ result.contract_number }}</p>
+              <h2 class="mt-1 text-xl font-medium">
+                <a href="{% url 'contracts:detail' result.contract_id %}">{{ result.title }}</a>
+              </h2>
+              <p class="mt-1 text-slate-400">{{ result.counterparty }}</p>
+            </div>
+            {% if result.document_date %}<time>{{ result.document_date|date:"d.m.Y" }}</time>{% endif %}
+          </div>
+          {% if result.subject %}<p class="mt-4">{{ result.subject }}</p>{% endif %}
+          <div class="mt-4 space-y-3">
+            {% for snippet in result.snippets %}
+              <blockquote class="border-l-2 border-cyan-500 pl-4 text-sm text-slate-300">
+                <p>{{ snippet.text }}</p>
+                <footer class="mt-1 text-xs text-slate-500">
+                  {{ snippet.source_name }} ·
+                  {% if snippet.locator_type == "PAGE" %}Страница {{ snippet.locator }}{% elif snippet.locator_type == "SHEET" %}Лист {{ snippet.locator }}{% else %}Раздел {{ snippet.locator }}{% endif %}
+                </footer>
+              </blockquote>
+            {% endfor %}
+          </div>
+        </article>
+      {% empty %}
+        <p class="rounded-xl border border-slate-800 p-5 text-slate-400">Совпадений нет.</p>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="grid gap-4 md:grid-cols-2">
+      {% for document in documents %}
+        <article class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <p class="text-sm text-cyan-300">{{ document.get_kind_display }}</p>
+          <h2 class="mt-1 text-xl font-medium">
+            <a href="{% url 'contracts:detail' document.contract_id %}">{{ document.title }}</a>
+          </h2>
+          <p class="mt-2 text-slate-400">{{ document.contract.counterparty }}</p>
+        </article>
+      {% empty %}
+        <p class="text-slate-400">Договоры ещё не загружены.</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

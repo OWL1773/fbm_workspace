@@ -8,7 +8,7 @@ from uuid import UUID
 
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.db import connection
-from django.db.models import Q, QuerySet
+from django.db.models import QuerySet
 
 from apps.accounts.models import User
 from apps.files.models import Attachment
@@ -136,20 +136,29 @@ def _matching_chunks(actor: User, query: ContractSearchQuery) -> list[ContractCh
             .filter(search_rank__gt=0)
             .order_by("-search_rank", "document_id", "ordinal")[: query.limit * 12]
         )
-    fallback_filter = Q()
-    for term in re.findall(r"[\w-]+", normalized.casefold(), flags=re.UNICODE):
-        prefix = term[: max(4, len(term) - 3)]
-        fallback_filter &= (
-            Q(text__icontains=prefix)
-            | Q(document__title__icontains=prefix)
-            | Q(document__contract__title__icontains=prefix)
-            | Q(document__contract__normalized_number__icontains=prefix)
-            | Q(document__contract__counterparty__icontains=prefix)
-            | Q(document__contract__subject__icontains=prefix)
-        )
-    return list(
-        chunks.filter(fallback_filter).order_by("document_id", "ordinal")[: query.limit * 12]
-    )
+    terms = [
+        term[: max(4, len(term) - 3)]
+        for term in re.findall(r"[\w-]+", normalized.casefold(), flags=re.UNICODE)
+    ]
+    matches: list[ContractChunk] = []
+    for chunk in chunks.order_by("document_id", "ordinal")[:2_000]:
+        document = chunk.document
+        contract = document.contract
+        haystack = "\n".join(
+            (
+                chunk.text,
+                document.title,
+                contract.title,
+                contract.normalized_number,
+                contract.counterparty,
+                contract.subject,
+            )
+        ).casefold()
+        if all(term in haystack for term in terms):
+            matches.append(chunk)
+            if len(matches) == query.limit * 12:
+                break
+    return matches
 
 
 def _decimal_string(value: Decimal | None) -> str | None:

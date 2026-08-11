@@ -31,6 +31,7 @@ urlpatterns = [
         name="export-download-grant",
     ),
     path("files/", include("apps.files.urls")),
+    path("contracts/", include("apps.contracts.urls")),
     path("security-center/", include("apps.security_center.urls")),
     path("data/", include("apps.catalog.urls")),
     path("finance/", include("apps.estimates.urls")),
