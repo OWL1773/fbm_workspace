@@ -22,6 +22,7 @@ class Contract(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="contracts")
+    family_key = models.CharField(max_length=300, blank=True)
     title = models.CharField(max_length=300)
     normalized_number = models.CharField(max_length=120, blank=True)
     counterparty = models.CharField(max_length=300, blank=True)
@@ -41,6 +42,7 @@ class Contract(models.Model):
     class Meta:
         ordering = ("-signed_on", "normalized_number", "title", "id")
         indexes: ClassVar[list[models.Index]] = [
+            models.Index(fields=("project", "family_key"), name="contracts_project_family"),
             models.Index(fields=("project", "normalized_number"), name="contracts_project_number"),
             models.Index(fields=("project", "status"), name="contracts_project_status"),
         ]
