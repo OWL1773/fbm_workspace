@@ -257,3 +257,13 @@ def test_update_healthcheck_uses_the_configured_tls_origin() -> None:
 
     assert "FBM_ALLOWED_HOSTS" in update_script
     assert "X-Forwarded-Proto" in update_script
+
+
+def test_python_service_images_expose_the_shared_security_package() -> None:
+    for dockerfile in (
+        "services/workspace_web/Dockerfile",
+        "services/finance_engine/Dockerfile",
+        "services/mcp_gateway/Dockerfile",
+    ):
+        contents = (PROJECT_ROOT / dockerfile).read_text()
+        assert "PYTHONPATH=/app/packages/fbm_common/src" in contents
