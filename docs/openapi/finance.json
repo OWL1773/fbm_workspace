@@ -1,0 +1,44 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "FBM Finance Engine Internal API", "version": "0.1.0"},
+  "servers": [{"url": "http://finance-engine:8001"}],
+  "security": [{"internalBearer": []}],
+  "paths": {
+    "/internal/v1/estimates/calculate-team": {
+      "post": {
+        "summary": "Calculate or retrieve a policy-safe team range",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeamRequest"}}}},
+        "responses": {"200": {"description": "Team DTO", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeamResult"}}}}, "429": {"description": "Differential probe limited"}}
+      }
+    },
+    "/internal/v1/estimates/{estimate_id}/owner-result": {
+      "post": {
+        "summary": "Return private result to workspace-web owner step-up flow only",
+        "parameters": [{"name": "estimate_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"200": {"description": "Owner-only exact result"}, "404": {"description": "Not found"}}
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"internalBearer": {"type": "http", "scheme": "bearer"}},
+    "schemas": {
+      "TeamRequest": {
+        "type": "object", "additionalProperties": false,
+        "required": ["actor_user_id", "product_id", "period"],
+        "properties": {"actor_user_id": {"type": "string", "format": "uuid"}, "product_id": {"type": "string", "format": "uuid"}, "period": {"type": "string", "format": "date"}}
+      },
+      "TeamResult": {
+        "type": "object", "additionalProperties": false, "required": ["estimate_id", "summary"],
+        "properties": {
+          "estimate_id": {"type": "string", "format": "uuid"},
+          "summary": {
+            "type": "object", "additionalProperties": false,
+            "required": ["product_id", "period", "cost_min", "cost_max", "currency", "policy_version"],
+            "properties": {"product_id": {"type": "string", "format": "uuid"}, "period": {"type": "string", "format": "date"}, "cost_min": {"type": "string"}, "cost_max": {"type": "string"}, "currency": {"const": "RUB"}, "policy_version": {"type": "string", "format": "uuid"}}
+          }
+        }
+      }
+    }
+  },
+  "x-network-policy": "Internal finance network only; never routed to MCP or public Caddy origin"
+}

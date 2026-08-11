@@ -79,6 +79,8 @@ ignore = ["S101", "RUF001"]
 python_version = "3.13"
 strict = true
 warn_unreachable = true
+explicit_package_bases = true
+exclude = ["(^|/)tests/"]
 mypy_path = ["packages/fbm_common/src", "services/workspace_web"]
 plugins = ["mypy_django_plugin.main"]
 

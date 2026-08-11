@@ -17,6 +17,14 @@
 https://{$FBM_DOMAIN:fbm.internal} {
 	tls internal
 	import security_headers
+	log {
+		output file /var/log/caddy/workspace-access.json {
+			roll_size 20MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+		format json
+	}
 	request_body {
 		max_size 25MB
 	}
@@ -50,6 +58,14 @@ https://{$FBM_DOMAIN:fbm.internal} {
 https://{$FBM_FINANCE_DOMAIN:finance.fbm.local}:8443 {
 	tls internal
 	import security_headers
+	log {
+		output file /var/log/caddy/finance-access.json {
+			roll_size 20MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+		format json
+	}
 	header Cache-Control "no-store, max-age=0"
 	request_body {
 		max_size 2MB

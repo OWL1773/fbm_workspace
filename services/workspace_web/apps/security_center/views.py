@@ -9,6 +9,7 @@ from django.shortcuts import render
 from apps.accounts.models import User
 from apps.audit.models import AuditEvent
 from apps.audit.verify import AuditVerificationResult, verify_audit_chain
+from apps.security.health import collect_operational_health
 
 from .models import EmergencyLock, SecurityAlert
 
@@ -41,5 +42,6 @@ def security_center(request: HttpRequest) -> HttpResponse:
             "emergency_lock": lock,
             "audit_events": audit_events,
             "audit_verification": audit_verification,
+            "operational_health": collect_operational_health(),
         },
     )

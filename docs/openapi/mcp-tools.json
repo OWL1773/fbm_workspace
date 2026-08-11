@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FBM MCP tool allowlist",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "tools", "forbidden_capabilities"],
+  "properties": {
+    "version": {"const": "0.1.0"},
+    "tools": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {"$ref": "#/$defs/tool"}
+    },
+    "forbidden_capabilities": {
+      "const": ["raw_sql", "shell", "filesystem", "environment", "object_download", "exact_finance", "salary", "individual_rate"]
+    }
+  },
+  "$defs": {
+    "tool": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "scope", "read_only", "idempotency_required"],
+      "properties": {
+        "name": {"enum": ["fbm_list_projects", "fbm_get_project", "fbm_list_datasets", "fbm_query_dataset", "fbm_get_product_cost_summary", "fbm_get_export_status", "fbm_create_task", "fbm_add_task_comment", "fbm_request_export", "fbm_set_emergency_lock"]},
+        "scope": {"enum": ["mcp:read", "mcp:write", "mcp:owner"]},
+        "read_only": {"type": "boolean"},
+        "idempotency_required": {"type": "boolean"}
+      }
+    }
+  },
+  "version": "0.1.0",
+  "tools": [
+    {"name": "fbm_list_projects", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
+    {"name": "fbm_get_project", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
+    {"name": "fbm_list_datasets", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
+    {"name": "fbm_query_dataset", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
+    {"name": "fbm_get_product_cost_summary", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
+    {"name": "fbm_get_export_status", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
+    {"name": "fbm_create_task", "scope": "mcp:write", "read_only": false, "idempotency_required": true},
+    {"name": "fbm_add_task_comment", "scope": "mcp:write", "read_only": false, "idempotency_required": true},
+    {"name": "fbm_request_export", "scope": "mcp:write", "read_only": false, "idempotency_required": true},
+    {"name": "fbm_set_emergency_lock", "scope": "mcp:owner", "read_only": false, "idempotency_required": true}
+  ],
+  "forbidden_capabilities": ["raw_sql", "shell", "filesystem", "environment", "object_download", "exact_finance", "salary", "individual_rate"]
+}

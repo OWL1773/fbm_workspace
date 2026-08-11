@@ -128,6 +128,11 @@ MCP_INTERNAL_TOKEN_FILE = os.environ.get(
     "MCP_INTERNAL_TOKEN_FILE", "/run/secrets/mcp_internal_token"
 )
 FBM_UPLOAD_MAX_BYTES = 25 * 1024 * 1024
+FBM_MIN_FREE_BYTES = int(os.environ.get("FBM_MIN_FREE_BYTES", str(5 * 1024 * 1024 * 1024)))
+FBM_MAX_BACKUP_AGE_SECONDS = int(os.environ.get("FBM_MAX_BACKUP_AGE_SECONDS", str(26 * 60 * 60)))
+BACKUP_STATUS_FILE = os.environ.get(
+    "BACKUP_STATUS_FILE", "/var/lib/fbm/backup-status/last-success.json"
+)
 FBM_ZIP_MAX_FILES = 1_000
 FBM_ZIP_MAX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
 FBM_ZIP_MAX_COMPRESSION_RATIO = 100

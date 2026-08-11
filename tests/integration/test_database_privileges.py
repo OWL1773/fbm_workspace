@@ -45,6 +45,17 @@ def test_workspace_role_can_read_workspace_schema() -> None:
     assert marker == ("ready",)
 
 
+def test_backup_role_can_read_all_backup_schemas_but_cannot_write() -> None:
+    with psycopg.connect(_required_url("FBM_TEST_BACKUP_DATABASE_URL"), autocommit=True) as db:
+        assert _first_value(db.execute("SELECT count(*) FROM workspace.health_probe")) is not None
+        assert _first_value(db.execute("SELECT count(*) FROM finance.sensitive_rate")) is not None
+        assert _first_value(db.execute("SELECT count(*) FROM audit.event")) is not None
+        with pytest.raises(errors.InsufficientPrivilege):
+            db.execute("UPDATE workspace.health_probe SET marker = 'forbidden'")
+        with pytest.raises(errors.InsufficientPrivilege):
+            db.execute("DELETE FROM audit.event")
+
+
 def test_workspace_role_can_use_every_workspace_sequence() -> None:
     with psycopg.connect(_required_url("FBM_TEST_ADMIN_DATABASE_URL"), autocommit=True) as db:
         sequences = db.execute(

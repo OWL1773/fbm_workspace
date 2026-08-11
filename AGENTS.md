@@ -16,6 +16,8 @@
 - Route structured metadata through `fbm_common.redaction.redact_mapping`.
 - All MCP and side-effecting API actions require a personal actor, correlation ID and audit event.
 - Production credentials, data and backups must not enter the repository, tests, devcontainer or Codex context.
+- A backup/restore change must preserve the `fbm_backup` and MinIO backup-reader identities, encrypted restic storage, bundle checksums and the `fbm_restore_*` isolation guard.
+- Never restore into the production Compose project or run destructive volume commands against `fbm-workspace`.
 - Use standard cryptographic libraries and primitives only.
 
 ## Development workflow
@@ -38,6 +40,8 @@ uv run mypy packages services
 uv run bandit -c pyproject.toml -r packages services
 uv run pip-audit
 docker compose config --quiet
+./scripts/check-secrets.sh
+./scripts/run-security-tests.sh
 ```
 
 Run the narrow test first, then the full relevant suite. Do not claim completion without fresh command output.
@@ -46,3 +50,4 @@ Run the narrow test first, then the full relevant suite. Do not claim completion
 
 Changes under `services/finance_engine`, `infra/postgres`, `infra/backup`, authentication, authorization, audit, downloads or MCP auth require focused negative tests and review against `docs/security-invariants.md`. Never weaken a boundary to make a test pass.
 
+Operational commands and expected evidence are defined in `docs/admin-runbook.md`, `docs/backup-and-restore.md` and `docs/acceptance-test.md`. Keep OpenAPI/tool allowlists in `docs/openapi/` synchronized with implementation; adding a generic SQL, shell, filesystem, environment, download or exact-finance MCP capability is prohibited.

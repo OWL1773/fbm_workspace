@@ -59,3 +59,16 @@ def test_download_key_can_read_but_cannot_write_export_artifacts() -> None:
         downloader.put_object(Bucket="fbm-exports", Key="integration/forbidden", Body=b"no")
 
     assert denied.value.response["Error"]["Code"] == "AccessDenied"
+
+
+def test_backup_key_can_read_both_buckets_but_cannot_write() -> None:
+    backup = _client("FBM_TEST_MINIO_BACKUP_ACCESS_KEY", "FBM_TEST_MINIO_BACKUP_SECRET_KEY")
+
+    attachments = backup.list_objects_v2(Bucket="fbm-attachments")
+    exports = backup.list_objects_v2(Bucket="fbm-exports")
+    assert attachments["ResponseMetadata"]["HTTPStatusCode"] == 200
+    assert exports["ResponseMetadata"]["HTTPStatusCode"] == 200
+    with pytest.raises(ClientError) as denied:
+        backup.put_object(Bucket="fbm-attachments", Key="integration/forbidden", Body=b"no")
+
+    assert denied.value.response["Error"]["Code"] == "AccessDenied"

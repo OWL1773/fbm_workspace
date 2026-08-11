@@ -18,5 +18,12 @@ BEGIN
        has_table_privilege('fbm_audit_reader', 'audit.event', 'DELETE') THEN
         RAISE EXCEPTION 'fbm_audit_reader must have read-only audit access';
     END IF;
+    IF NOT pg_has_role('fbm_backup', 'pg_read_all_data', 'MEMBER') OR
+       NOT has_table_privilege('fbm_backup', 'finance.sensitive_rate', 'SELECT') OR
+       has_table_privilege('fbm_backup', 'finance.sensitive_rate', 'INSERT') OR
+       has_table_privilege('fbm_backup', 'workspace.health_probe', 'UPDATE') OR
+       has_table_privilege('fbm_backup', 'audit.event', 'DELETE') THEN
+        RAISE EXCEPTION 'fbm_backup must be read-only across the backup scope';
+    END IF;
 END
 $verification$;

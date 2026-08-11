@@ -1,6 +1,6 @@
 # FBM Workspace MVP Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use Markdown checkboxes for tracking.
 
 **Goal:** Build a deployable internal workspace whose web, data-query, export and Codex MCP paths enforce the same personal identity and never expose raw finance data.
 
@@ -337,14 +337,14 @@ async def fbm_get_product_cost_summary(product_id: UUID, period: date, ctx: Cont
 ./infra/backup/verify-restore.sh --target-compose-project fbm_restore_test
 ```
 
-- [ ] **Step 1: Write failing backup/restore integration test using synthetic PostgreSQL/MinIO data and audit checkpoint.**
-- [ ] **Step 2: Implement encrypted restic backup with PostgreSQL dump, MinIO mirror, sanitized config inventory, checksums and GFS retention; never print repository password or key.**
-- [ ] **Step 3: Implement restore into an isolated test Compose project and verify counts, object checksums, DB privileges and audit chain.**
-- [ ] **Step 4: Add Caddy/Django production hardening, log rotation, healthchecks, disk/backup status and generic error pages.**
-- [ ] **Step 5: Write architecture, threat model, RBAC matrix, classification, finance, export, audit, MCP, deployment, hardening, backup, incident, admin, user and acceptance documentation with exact commands.**
-- [ ] **Step 6: Run the 30 acceptance criteria and all 25 mandatory security tests through pytest/Playwright; record exact command outputs in `docs/test-report.md`.**
-- [ ] **Step 7: Run `ruff`, `mypy`, Django checks, Bandit, pip-audit, secret scan, Compose validation, unit/integration/e2e and restore verification; fix every failure.**
-- [ ] **Step 8: Confirm no unresolved markers or real secrets, inspect `git status`, and commit `docs: finalize secure deployment and acceptance evidence`.**
+- [x] **Step 1: Write failing backup/restore integration test using synthetic PostgreSQL/MinIO data and audit checkpoint.**
+- [x] **Step 2: Implement encrypted restic backup with PostgreSQL dump, MinIO mirror, sanitized config inventory, checksums and GFS retention; never print repository password or key.**
+- [x] **Step 3: Implement restore into an isolated test Compose project and verify counts, object checksums, DB privileges and audit chain.**
+- [x] **Step 4: Add Caddy/Django production hardening, log rotation, healthchecks, disk/backup status and generic error pages.**
+- [x] **Step 5: Write architecture, threat model, RBAC matrix, classification, finance, export, audit, MCP, deployment, hardening, backup, incident, admin, user and acceptance documentation with exact commands.**
+- [x] **Step 6: Run the 30 acceptance criteria and all 25 mandatory security tests through pytest/Playwright; record exact command outputs in `docs/test-report.md`.**
+- [x] **Step 7: Run `ruff`, `mypy`, Django checks, Bandit, pip-audit, secret scan, Compose validation, unit/integration/e2e and restore verification; fix every failure.**
+- [x] **Step 8: Confirm no unresolved markers or real secrets, inspect `git status`, and commit `docs: finalize secure deployment and acceptance evidence`.**
 
 ## Execution order and checkpoints
 

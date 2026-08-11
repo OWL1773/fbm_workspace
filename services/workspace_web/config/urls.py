@@ -38,3 +38,8 @@ urlpatterns = [
     path("exports/", include("apps.exports.urls")),
     path("", include("apps.workspace.urls")),
 ]
+
+handler400 = "apps.security.views.bad_request"
+handler403 = "apps.security.views.permission_denied"
+handler404 = "apps.security.views.page_not_found"
+handler500 = "apps.security.views.server_error"

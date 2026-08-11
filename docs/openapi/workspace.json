@@ -1,0 +1,92 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "FBM Workspace API", "version": "0.1.0"},
+  "servers": [{"url": "https://fbm.internal/api/v1"}],
+  "security": [{"sessionCookie": []}],
+  "paths": {
+    "/projects/": {
+      "get": {
+        "summary": "List projects visible to the current actor",
+        "parameters": [
+          {"name": "q", "in": "query", "schema": {"type": "string", "maxLength": 200}},
+          {"name": "status", "in": "query", "schema": {"enum": ["ACTIVE", "PAUSED", "ARCHIVED"]}}
+        ],
+        "responses": {"200": {"description": "Object-filtered page"}}
+      }
+    },
+    "/projects/{project_id}/": {
+      "get": {
+        "summary": "Get one visible project",
+        "parameters": [{"$ref": "#/components/parameters/ProjectId"}],
+        "responses": {"200": {"description": "Safe project DTO"}, "404": {"description": "Not found or denied"}}
+      }
+    },
+    "/catalog/datasets/": {
+      "get": {"summary": "List permitted dataset metadata and exposed fields", "responses": {"200": {"description": "Dataset allowlist"}}}
+    },
+    "/catalog/query/": {
+      "post": {
+        "summary": "Execute a governed semantic query",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SemanticQuery"}}}},
+        "responses": {"200": {"description": "Filtered result"}, "202": {"description": "Queued job"}, "404": {"description": "Dataset unavailable"}}
+      }
+    },
+    "/catalog/jobs/{job_id}/": {
+      "get": {"summary": "Read own permitted query job", "parameters": [{"$ref": "#/components/parameters/JobId"}], "responses": {"200": {"description": "Query result"}, "404": {"description": "Not found or denied"}}}
+    },
+    "/estimates/": {
+      "post": {
+        "summary": "Create safe team cost summary",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["product_id", "period"],
+                "properties": {
+                  "product_id": {"type": "string", "format": "uuid"},
+                  "period": {"type": "string", "format": "date"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {"201": {"description": "Rounded safe range"}, "403": {"description": "Denied"}, "429": {"description": "Probe/rate limited"}}
+      }
+    },
+    "/exports/": {
+      "post": {"summary": "Request a governed export", "responses": {"201": {"description": "Export request summary"}, "403": {"description": "Denied"}}}
+    },
+    "/exports/{export_id}/": {
+      "get": {"summary": "Get own export status without bytes", "parameters": [{"$ref": "#/components/parameters/ExportId"}], "responses": {"200": {"description": "Status"}, "404": {"description": "Not found or denied"}}}
+    },
+    "/exports/{export_id}/download-grant/": {
+      "post": {"summary": "Issue a short-lived one-time download grant", "parameters": [{"$ref": "#/components/parameters/ExportId"}], "responses": {"201": {"description": "One-time opaque token"}, "403": {"description": "Denied"}}}
+    }
+  },
+  "components": {
+    "securitySchemes": {"sessionCookie": {"type": "apiKey", "in": "cookie", "name": "fbm_session"}},
+    "parameters": {
+      "ProjectId": {"name": "project_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+      "JobId": {"name": "job_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+      "ExportId": {"name": "export_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+    },
+    "schemas": {
+      "SemanticQuery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dataset_id", "metrics"],
+        "properties": {
+          "dataset_id": {"type": "string", "format": "uuid"},
+          "metrics": {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,62}$"}},
+          "dimensions": {"type": "array", "maxItems": 10, "items": {"type": "string"}},
+          "filters": {"type": "array", "maxItems": 25, "items": {"type": "object"}},
+          "order_by": {"type": "array", "maxItems": 5, "items": {"type": "object"}},
+          "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100}
+        }
+      }
+    }
+  }
+}

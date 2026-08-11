@@ -7,6 +7,12 @@
 </header>
 
 <section class="panel">
+  <div class="panel-heading"><h2>Состояние системы</h2></div>
+  <p>База данных: {{ operational_health.database }} · Диск: {{ operational_health.disk }}</p>
+  <p>Резервная копия: {{ operational_health.backup }}{% if operational_health.last_backup_at %} · {{ operational_health.last_backup_at|date:"d.m.Y H:i" }}{% endif %}</p>
+</section>
+
+<section class="panel">
   <div class="panel-heading"><h2>Проверка цепочки аудита</h2></div>
   {% if audit_verification %}
     {% if audit_verification.valid %}

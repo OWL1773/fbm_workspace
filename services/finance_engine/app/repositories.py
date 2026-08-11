@@ -268,7 +268,7 @@ class PostgresFinanceRepository:
     def approve_snapshot(self, snapshot_id: UUID) -> SnapshotRecord:
         with psycopg.connect(self._database_url) as db:
             row = db.execute(
-                f"UPDATE finance.cost_snapshot SET status = 'APPROVED', "  # noqa: S608
+                f"UPDATE finance.cost_snapshot SET status = 'APPROVED', "  # noqa: S608  # nosec B608
                 f"approved_at = clock_timestamp() WHERE id = %s AND status = 'DRAFT' "
                 f"RETURNING {self._SNAPSHOT_COLUMNS}",
                 (snapshot_id,),
@@ -280,7 +280,7 @@ class PostgresFinanceRepository:
     def get_snapshot(self, snapshot_id: UUID) -> SnapshotRecord:
         with psycopg.connect(self._database_url) as db:
             row = db.execute(
-                f"SELECT {self._SNAPSHOT_COLUMNS} FROM finance.cost_snapshot WHERE id = %s",  # noqa: S608
+                f"SELECT {self._SNAPSHOT_COLUMNS} FROM finance.cost_snapshot WHERE id = %s",  # noqa: S608  # nosec B608
                 (snapshot_id,),
             ).fetchone()
         if row is None:
@@ -290,7 +290,7 @@ class PostgresFinanceRepository:
     def get_approved_snapshot(self, product_id: UUID, period: date) -> SnapshotRecord:
         with psycopg.connect(self._database_url) as db:
             row = db.execute(
-                f"SELECT {self._SNAPSHOT_COLUMNS} FROM finance.cost_snapshot "  # noqa: S608
+                f"SELECT {self._SNAPSHOT_COLUMNS} FROM finance.cost_snapshot "  # noqa: S608  # nosec B608
                 "WHERE product_id = %s AND period = %s AND status = 'APPROVED'",
                 (product_id, period),
             ).fetchone()
@@ -330,7 +330,7 @@ class PostgresFinanceRepository:
     def list_approved_snapshots(self) -> list[SnapshotRecord]:
         with psycopg.connect(self._database_url) as db:
             rows = db.execute(
-                f"SELECT {self._SNAPSHOT_COLUMNS} FROM finance.cost_snapshot "  # noqa: S608
+                f"SELECT {self._SNAPSHOT_COLUMNS} FROM finance.cost_snapshot "  # noqa: S608  # nosec B608
                 "WHERE status = 'APPROVED' ORDER BY created_at, id"
             ).fetchall()
         return [self._snapshot_from_row(row) for row in rows]

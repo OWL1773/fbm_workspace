@@ -10,10 +10,20 @@ x-app-security: &app-security
   tmpfs:
     - /tmp:size=128m,mode=1777
 
+x-service-logging: &service-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "10"
+
 services:
   caddy:
     image: caddy:2.11-alpine
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    logging: *service-logging
     cap_drop:
       - ALL
     cap_add:
@@ -35,6 +45,7 @@ services:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      - caddy_logs:/var/log/caddy
     networks:
       - edge
       - app
@@ -46,6 +57,7 @@ services:
 
   workspace-web:
     <<: *app-security
+    logging: *service-logging
     image: fbm/workspace-web:${FBM_IMAGE_TAG:-local}
     build:
       context: .
@@ -54,6 +66,11 @@ services:
       FBM_ENV: production
       FBM_PUBLIC_ORIGIN: https://${FBM_DOMAIN:-fbm.internal}
       FBM_MCP_RESOURCE: https://${FBM_DOMAIN:-fbm.internal}/mcp
+      FBM_ALLOWED_HOSTS: ${FBM_ALLOWED_HOSTS:-fbm.internal,finance.fbm.local}
+      FBM_CSRF_TRUSTED_ORIGINS: ${FBM_CSRF_TRUSTED_ORIGINS:-https://fbm.internal,https://finance.fbm.local:8443}
+      FBM_TIME_ZONE: ${FBM_TIME_ZONE:-Europe/Moscow}
+      FBM_MIN_FREE_BYTES: ${FBM_MIN_FREE_BYTES:-5368709120}
+      FBM_MAX_BACKUP_AGE_SECONDS: ${FBM_MAX_BACKUP_AGE_SECONDS:-93600}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
       FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?FIELD_ENCRYPTION_KEY is required}
       WORKSPACE_DATABASE_URL: postgresql://fbm_workspace:${WORKSPACE_DB_PASSWORD:?WORKSPACE_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
@@ -69,11 +86,13 @@ services:
       MINIO_SECRET_KEY: ${MINIO_WORKSPACE_SECRET_KEY:?MINIO_WORKSPACE_SECRET_KEY is required}
       MINIO_EXPORT_DOWNLOAD_ACCESS_KEY: ${MINIO_DOWNLOAD_ACCESS_KEY:?MINIO_DOWNLOAD_ACCESS_KEY is required}
       MINIO_EXPORT_DOWNLOAD_SECRET_KEY: ${MINIO_DOWNLOAD_SECRET_KEY:?MINIO_DOWNLOAD_SECRET_KEY is required}
+      BACKUP_STATUS_FILE: /var/lib/fbm/backup-status/last-success.json
     secrets:
       - finance_internal_token
       - mcp_internal_token
     volumes:
       - ${DATA_SOURCE_SECRETS_PATH:-./secrets/data-sources}:/run/secrets/data-sources:ro
+      - ${BACKUP_STATUS_PATH:-./var/backup-status}:/var/lib/fbm/backup-status:ro
     networks:
       - app
       - data
@@ -97,6 +116,7 @@ services:
 
   security-worker:
     <<: *app-security
+    logging: *service-logging
     image: fbm/workspace-web:${FBM_IMAGE_TAG:-local}
     command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--queues", "security"]
     environment:
@@ -129,6 +149,7 @@ services:
 
   query-worker:
     <<: *app-security
+    logging: *service-logging
     image: fbm/workspace-web:${FBM_IMAGE_TAG:-local}
     command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--queues", "queries"]
     environment:
@@ -161,6 +182,7 @@ services:
 
   finance-engine:
     <<: *app-security
+    logging: *service-logging
     image: fbm/finance-engine:${FBM_IMAGE_TAG:-local}
     build:
       context: .
@@ -188,6 +210,7 @@ services:
 
   mcp-gateway:
     <<: *app-security
+    logging: *service-logging
     image: fbm/mcp-gateway:${FBM_IMAGE_TAG:-local}
     build:
       context: .
@@ -213,6 +236,7 @@ services:
 
   export-worker:
     <<: *app-security
+    logging: *service-logging
     image: fbm/export-worker:${FBM_IMAGE_TAG:-local}
     build:
       context: .
@@ -250,6 +274,7 @@ services:
   postgres:
     image: postgres:18.4-alpine
     restart: unless-stopped
+    logging: *service-logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-fbm}
       POSTGRES_USER: ${POSTGRES_USER:-fbm_root}
@@ -260,6 +285,9 @@ services:
       AUDIT_WRITER_DB_PASSWORD: ${AUDIT_WRITER_DB_PASSWORD:?AUDIT_WRITER_DB_PASSWORD is required}
       AUDIT_READER_DB_PASSWORD: ${AUDIT_READER_DB_PASSWORD:?AUDIT_READER_DB_PASSWORD is required}
       READONLY_ADAPTER_DB_PASSWORD: ${READONLY_ADAPTER_DB_PASSWORD:?READONLY_ADAPTER_DB_PASSWORD is required}
+      BACKUP_DB_PASSWORD_FILE: /run/secrets/backup_db_password
+    secrets:
+      - backup_db_password
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./infra/postgres/init/000-init.sh:/docker-entrypoint-initdb.d/000-init.sh:ro
@@ -276,6 +304,7 @@ services:
   redis:
     image: redis:8.2-alpine
     restart: unless-stopped
+    logging: *service-logging
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
@@ -292,6 +321,7 @@ services:
   minio:
     image: quay.io/minio/minio:RELEASE.2025-07-23T15-54-02Z
     restart: unless-stopped
+    logging: *service-logging
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
@@ -320,6 +350,8 @@ services:
       MINIO_EXPORT_SECRET_KEY: ${MINIO_EXPORT_SECRET_KEY:?MINIO_EXPORT_SECRET_KEY is required}
       MINIO_DOWNLOAD_ACCESS_KEY: ${MINIO_DOWNLOAD_ACCESS_KEY:?MINIO_DOWNLOAD_ACCESS_KEY is required}
       MINIO_DOWNLOAD_SECRET_KEY: ${MINIO_DOWNLOAD_SECRET_KEY:?MINIO_DOWNLOAD_SECRET_KEY is required}
+      MINIO_BACKUP_ACCESS_KEY: ${MINIO_BACKUP_ACCESS_KEY:?MINIO_BACKUP_ACCESS_KEY is required}
+      MINIO_BACKUP_SECRET_KEY: ${MINIO_BACKUP_SECRET_KEY:?MINIO_BACKUP_SECRET_KEY is required}
     volumes:
       - ./infra/minio/init.sh:/init/init.sh:ro
       - ./infra/minio/policies:/policies:ro
@@ -339,6 +371,7 @@ services:
   clamav:
     image: clamav/clamav:1.4.5-debian13-slim
     restart: unless-stopped
+    logging: *service-logging
     command: ["/bin/sh", "/opt/fbm/run-clamav.sh"]
     environment:
       CLAMD_CONF_ConcurrentDatabaseReload: "no"
@@ -359,6 +392,65 @@ services:
       retries: 10
       start_period: 60s
 
+  migrate:
+    <<: *app-security
+    restart: "no"
+    profiles: ["ops"]
+    image: fbm/workspace-web:${FBM_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/workspace_web/Dockerfile
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    environment:
+      FBM_ENV: production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?FIELD_ENCRYPTION_KEY is required}
+      WORKSPACE_DATABASE_URL: postgresql://fbm_migrator:${MIGRATOR_DB_PASSWORD:?MIGRATOR_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
+      AUDIT_DATABASE_URL: postgresql://fbm_audit_writer:${AUDIT_WRITER_DB_PASSWORD:?AUDIT_WRITER_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
+      AUDIT_READER_DATABASE_URL: postgresql://fbm_audit_reader:${AUDIT_READER_DB_PASSWORD:?AUDIT_READER_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-fbm}
+    networks:
+      - data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backup:
+    <<: *app-security
+    restart: "no"
+    profiles: ["ops"]
+    image: fbm/backup:${FBM_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: infra/backup/Dockerfile
+    logging: *service-logging
+    environment:
+      FBM_IMAGE_TAG: ${FBM_IMAGE_TAG:-local}
+      BACKUP_DATABASE_HOST: postgres
+      BACKUP_DATABASE_PORT: "5432"
+      BACKUP_DATABASE_NAME: ${POSTGRES_DB:-fbm}
+      BACKUP_DATABASE_USER: fbm_backup
+      BACKUP_DB_PASSWORD_FILE: /run/secrets/backup_db_password
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BACKUP_ACCESS_KEY: ${MINIO_BACKUP_ACCESS_KEY:?MINIO_BACKUP_ACCESS_KEY is required}
+      MINIO_BACKUP_SECRET_KEY: ${MINIO_BACKUP_SECRET_KEY:?MINIO_BACKUP_SECRET_KEY is required}
+      RESTIC_REPOSITORY: /repository
+      RESTIC_PASSWORD_FILE: /run/secrets/restic_password
+      RESTIC_CACHE_DIR: /tmp/restic-cache
+      BACKUP_STATUS_DIR: /status
+    secrets:
+      - backup_db_password
+      - restic_password
+    volumes:
+      - ${BACKUP_REPOSITORY_PATH:?BACKUP_REPOSITORY_PATH is required}:/repository
+      - ${BACKUP_STATUS_PATH:-./var/backup-status}:/status
+    networks:
+      - data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
 networks:
   edge: {}
   app:
@@ -372,6 +464,7 @@ networks:
 volumes:
   caddy_data: {}
   caddy_config: {}
+  caddy_logs: {}
   postgres_data: {}
   redis_data: {}
   minio_data: {}
@@ -384,3 +477,7 @@ secrets:
     file: ${FINANCE_INTERNAL_TOKEN_PATH:-./secrets/finance_internal_token}
   mcp_internal_token:
     file: ${MCP_INTERNAL_TOKEN_PATH:-./secrets/mcp_internal_token}
+  backup_db_password:
+    file: ${BACKUP_DB_PASSWORD_PATH:-./secrets/backup_db_password}
+  restic_password:
+    file: ${RESTIC_PASSWORD_PATH:-./secrets/restic_password}

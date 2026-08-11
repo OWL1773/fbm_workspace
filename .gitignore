@@ -20,3 +20,5 @@ coverage.xml
 htmlcov/
 playwright-report/
 test-results/
+.runtime-test.*
+var/

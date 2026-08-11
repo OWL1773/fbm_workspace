@@ -25,6 +25,9 @@ def _render_compose() -> dict[str, Any]:
             "AUDIT_WRITER_DB_PASSWORD": "synthetic-audit-password",
             "AUDIT_READER_DB_PASSWORD": "synthetic-audit-reader-password",
             "READONLY_ADAPTER_DB_PASSWORD": "synthetic-adapter-password",
+            "MINIO_BACKUP_ACCESS_KEY": "synthetic-backup-access",
+            "MINIO_BACKUP_SECRET_KEY": "synthetic-backup-secret",
+            "BACKUP_REPOSITORY_PATH": "/var/lib/fbm/synthetic-backup-repository",
             "REDIS_PASSWORD": "synthetic-redis-password",
             "MINIO_ROOT_USER": "synthetic-minio-user",
             "MINIO_ROOT_PASSWORD": "synthetic-minio-password",
@@ -39,7 +42,17 @@ def _render_compose() -> dict[str, Any]:
         }
     )
     result = subprocess.run(  # noqa: S603 - fixed argv through resolved Docker executable
-        [docker, "compose", "-f", "compose.yaml", "config", "--format", "json"],
+        [
+            docker,
+            "compose",
+            "--profile",
+            "ops",
+            "-f",
+            "compose.yaml",
+            "config",
+            "--format",
+            "json",
+        ],
         cwd=PROJECT_ROOT,
         check=True,
         capture_output=True,
@@ -119,6 +132,20 @@ def test_production_services_never_mount_docker_socket() -> None:
     for service in config["services"].values():
         mounts = json.dumps(service.get("volumes", []))
         assert "docker.sock" not in mounts
+
+
+def test_backup_service_has_only_data_network_and_read_only_credentials() -> None:
+    services = _render_compose()["services"]
+    backup = services["backup"]
+
+    assert set(backup["networks"]) == {"data"}
+    assert backup["environment"]["BACKUP_DATABASE_USER"] == "fbm_backup"
+    assert "POSTGRES_SUPERUSER_PASSWORD" not in backup["environment"]
+    assert "MINIO_ROOT_PASSWORD" not in backup["environment"]
+    assert {secret["source"] for secret in backup["secrets"]} == {
+        "backup_db_password",
+        "restic_password",
+    }
 
 
 def test_postgres_18_volume_uses_cluster_parent_directory() -> None:
