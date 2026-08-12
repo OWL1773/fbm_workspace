@@ -1,95 +1,104 @@
-# Zero-Touch Data Routing Design
+# Zero-Touch Superset Routing Design
 
 ## Goal
 
-Make ordinary FBM Workspace data questions resolve from a fresh authoritative source without requiring the user to know about MCP, Superset, datasets, browser sessions, repository paths, or credentials. A failure of one access surface must trigger the next safe route automatically rather than an immediate refusal.
+Make ordinary analytics questions resolve from fresh Superset data without requiring the user to choose a site, open a browser, find a dataset, or explain how to build the query.
 
 The representative acceptance question is: “Сколько сейчас в нашей базе данных каналов по TikTok, у которых в имени есть кириллическая А/а?”
 
 ## Current failure
 
-The root router currently names FBM MCP as the only live analytics path. On this device no `fbm` MCP server is registered, so a new chat reports that live data is unavailable. The existing governed semantic layer also exposes only four aggregate datasets and cannot filter social channels by channel name.
+The root router incorrectly assumes that an FBM MCP connection exists. There is no user-facing FBM MCP integration for this workflow. The current live sources are two Superset installations that are available through the user's authenticated Chrome session.
 
-Superset credentials are not stored in Git or the Workspace database. They are held in read-only `0600` files outside the repository and are consumed by the Workspace adapter. A chat must never retrieve or print those credentials.
+Because the instruction treats missing MCP as terminal, a new chat refuses the question instead of opening Superset and obtaining the result.
 
-## Chosen route order
+## Chosen approach: browser first
 
-### 1. Governed FBM tools
+For every question that depends on current analytics, the agent automatically uses the Browser capability and the user's Chrome session. It does not search for or request an FBM MCP connection.
 
-Every Codex installation used for this project should have the `fbm` MCP server registered as a required OAuth connection. Each user authenticates once with a personal FBM account. New chats then receive the current `fbm_*` tools without project-specific prompting.
+The agent selects the Superset source by subject:
 
-For analytics the agent lists datasets, reads the current semantic definitions, translates the natural-language request into allowed metrics, dimensions, and filters, executes the query, and reports the metric period or retrieval time. It does not ask the user to choose a dataset or tool.
+- FBM API, social networks, authors, channels, subscribers, posts, and parsing freshness: `https://bi.fbmapi.ru`;
+- Maxstat, YouTube activity, API usage, and MCP product analytics: `https://bi.mindful42.ru`.
 
-### 2. Browser fallback
+The agent opens the appropriate Superset, chooses an existing dashboard, chart, or dataset, builds a read-only query in Explore, runs it, and returns the result. It keeps browser work in the background unless the user asks to see the page.
 
-If the FBM tools are absent, temporarily unavailable, or cannot express the requested safe read-only question, the agent automatically uses the available Browser capability. It selects the source from project guidance:
+The user is not asked to provide the URL, dataset name, column names, chart type, filter syntax, or query steps when these can be discovered in Superset.
 
-- social channels and FBM API data: `https://bi.fbmapi.ru`;
-- Maxstat, YouTube, API, and MCP product analytics: `https://bi.mindful42.ru`.
+## Authentication
 
-The agent reuses an existing authenticated browser session, opens the relevant approved dataset in Superset Explore or a governed dashboard, applies the requested filters, and reads the resulting aggregate. Browser work stays in the background unless a login or other unavoidable user interaction blocks it.
+Chrome is the default browser for the two Superset domains because it already holds authenticated sessions for both sites. The in-app browser is not the default for this workflow because its session is currently unauthenticated.
 
-Browser fallback is read-only. It must not use SQL Lab, change charts or datasets, save dashboards, create users, alter permissions, export data, inspect browser cookies/storage/passwords, or reveal source credentials. It must not access fields that are forbidden by the FBM data-classification and analytics policies.
+The agent reuses the existing Chrome session and must not inspect cookies, local storage, saved passwords, or credential files. If a session expires, it may use browser-supported autofill. Only an unavoidable interactive login is handed to the user, and it is described as a one-time browser-session repair rather than a requirement for every analytics question.
 
-If no authenticated session exists, the agent may open the login page and use browser-supported autofill. It must not read Superset credential files or copy passwords into chat context. A missing login is reported as a one-time device setup issue, not as a request for the user to identify a source or repeat technical steps for each question.
+Superset login and password must not be described as values stored in the Workspace database. Source credentials are not copied into Git, instructions, chat context, commands, logs, or screenshots.
 
-### 3. Honest failure
+## Query behavior
 
-Only after both the governed tool route and permitted browser route fail may the agent report that current data is unavailable. The response states which capability is missing in plain language and requests at most the single action that cannot be automated, such as completing a one-time sign-in. Documentation and previous answers are never substituted for a fresh result.
+The agent interprets the business question and performs the minimum read-only Superset workflow needed to answer it:
 
-## Governed analytics expansion
+1. choose the correct Superset from the subject;
+2. inspect available dashboards, charts, and datasets;
+3. prefer an existing chart when it directly answers the question;
+4. otherwise open the closest dataset in Explore;
+5. select an aggregate metric and apply the requested filters;
+6. run the query without saving the chart;
+7. verify the visible result and its freshness;
+8. answer in plain language with the relevant period or snapshot time.
 
-Add a safe aggregate channel-search dataset to the FBM semantic layer so common channel questions no longer require browser fallback. The dataset exposes only:
+For the representative TikTok query, `bi.fbmapi.ru` contains the dataset `FBM API: соцсети — топ русскоязычных каналов` with `social`, `channel_id`, `channel_name`, `latest_snapshot`, and `lag_hours`. The agent filters `social` to TikTok, applies a case-insensitive name filter or the equivalent explicit `А`/`а` filters, and returns a distinct channel count plus freshness. Latin `a` and Cyrillic `а` are not silently conflated.
 
-- a count metric for distinct channels;
-- a filterable platform dimension;
-- a filter-only normalized channel-name field supporting case-insensitive `contains`;
-- source freshness or snapshot time.
+Dataset titles and field names in this specification are routing hints, not a permanent data snapshot. The agent still inspects the current Superset schema before building a query because datasets can change.
 
-The normalized name is usable for filtering but is not returned as raw channel rows by this query. Personal identifiers, profile links, descriptions, contacts, payments, revenue, authentication fields, and arbitrary SQL expressions remain unavailable.
+## Read-only boundary
 
-The TikTok acceptance query translates to platform equals TikTok plus normalized channel name contains Cyrillic `а`, returning only the distinct count and freshness. Latin `a` and Cyrillic `а` are not silently conflated; the answer names which character was queried.
+Routine analytics work is read-only. The agent may navigate, select a dataset, adjust unsaved Explore controls, execute a query, and read the result.
 
-The exact Superset dataset identifier and source column names must be verified against the live source during implementation without printing production rows or credentials. If no existing safe dataset supports the operation, create or approve a source-side aggregate dataset before exposing it through Workspace.
+It must not, unless the user explicitly requests the corresponding change:
+
+- save or overwrite charts, dashboards, datasets, or queries;
+- create users or change roles, permissions, database connections, or settings;
+- use destructive controls;
+- export or download raw data;
+- reveal passwords, tokens, connection strings, or browser session material.
+
+SQL Lab is not part of the automatic workflow. If an existing dashboard, chart, or Explore dataset cannot answer the question, report the missing dataset or field instead of composing arbitrary SQL.
 
 ## Project instructions
 
-The root `AGENTS.md` gains a “live-data recovery ladder” requiring agents to exhaust safe automatic routes before asking the user for help. The analytics route explicitly invokes the Browser skill when FBM tools are missing or insufficient, rather than treating missing MCP as terminal.
+The root `AGENTS.md` must:
 
-The nested analytics semantic-layer documentation is updated to allow the constrained browser fallback. The existing “do not access Superset directly” rule remains the default for normal operation but no longer contradicts the root fallback.
+- remove claims that `fbm_*` tools or an FBM MCP connection are available;
+- route current analytics directly to the Browser skill and Chrome;
+- contain the two Superset subject-to-domain mappings;
+- require agents to try browser navigation before reporting that live analytics is unavailable;
+- require fresh queries and freshness context;
+- preserve read-only and credential-handling boundaries;
+- forbid asking the user to identify routine URLs, datasets, fields, or tools.
 
-The credential and authorization boundaries in the nested `AGENTS.md`, threat model, and security invariants remain unchanged. Instructions cannot make an unavailable tool appear, so configuration and smoke verification are part of implementation, not merely documentation.
+The active `docs/analytics-semantic-layer.md` is updated at the same time so it no longer tells chats to wait for nonexistent FBM tools. It documents the same browser-first source map and read-only Superset workflow.
 
-## Setup and lifecycle
+Stable project documentation and source code remain the authority for architecture and definitions. Superset is the authority for current analytics values.
 
-Implementation must:
+## Failure behavior
 
-1. register the `fbm` MCP endpoint in the local Codex configuration without embedding tokens or passwords;
-2. repair private hostname/TLS reachability if `fbm.internal` is not resolvable;
-3. perform the personal OAuth login once per user/device;
-4. update the credential-free Codex configuration examples and tool allowlists;
-5. verify a fresh chat can see the FBM read tools;
-6. preserve Browser as an automatic fallback for safe questions outside the current semantic contract.
+The agent reports current analytics as unavailable only after it has:
 
-OAuth login or browser authentication may require one unavoidable interactive action on a new device. After that setup, ordinary read questions require no routing or authentication work from the user until credentials expire or are revoked.
+1. attempted the correct Superset in Chrome;
+2. checked whether the session is authenticated;
+3. searched visible dashboards, charts, and datasets for an applicable source;
+4. determined that the query cannot be completed safely with the available fields and permissions.
 
-## Errors and safety
-
-- Do not claim that credentials are stored in the project database.
-- Do not read, log, print, paste, or return source credential files.
-- Do not bypass the governed interface using PostgreSQL, MinIO, container shells, backups, generic filesystem access, or generic SQL.
-- A browser session does not expand the user's permitted data scope.
-- Current values are fetched again for every current-state question.
-- When freshness is unknown, say so instead of presenting an unqualified “сейчас”.
+The response states the concrete blocker and asks for at most the single action that cannot be automated. Documentation, fixtures, earlier answers, and remembered values are never substituted for a fresh result.
 
 ## Verification
 
-The implementation is complete when all of the following are demonstrated with fresh evidence:
+The implementation is complete when fresh evidence demonstrates that:
 
-1. `codex mcp get fbm` reports an enabled remote server without displaying a secret.
-2. A new project chat exposes the FBM read tools and can list permitted datasets.
-3. The representative TikTok/Cyrillic-`а` question returns a fresh distinct count through the governed dataset.
-4. With the FBM tool route deliberately unavailable, the same class of safe aggregate question is answered through an already authenticated Superset browser session.
-5. With neither route authenticated, the chat asks only for the unavoidable one-time sign-in and does not suggest locating files, datasets, UUIDs, or passwords.
-6. Static checks prove the router contains no volatile counts or credentials and preserves the direct-access prohibitions.
-7. Focused authorization, query-policy, adapter, MCP response-leakage, and provisioning tests pass before the full relevant suite.
+1. the root router contains no FBM MCP or `fbm_*` dependency;
+2. Chrome opens both Superset installations without a login prompt;
+3. a new project chat automatically chooses `bi.fbmapi.ru` for a social-channel question;
+4. the representative TikTok/Cyrillic-`а` question is answered from a fresh read-only Explore query;
+5. a Maxstat or YouTube question is routed to `bi.mindful42.ru`;
+6. no chart, dashboard, dataset, saved query, permission, or credential is modified;
+7. when authentication is deliberately unavailable, the chat identifies only the one-time login blocker instead of requesting technical routing details from the user.
