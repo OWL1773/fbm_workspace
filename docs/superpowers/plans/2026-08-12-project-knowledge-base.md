@@ -111,9 +111,9 @@
 - Consumes: release image and the supplied Markdown mounted read-only for one command.
 - Produces: current `ru-language-gate` version `1.0` in project `ANALYTICS`.
 
-- [ ] **Step 1: Verify attachment SHA-256, UTF-8, line count, title/version/date and absence of secret patterns without printing full content.**
-- [ ] **Step 2: Run the standard update workflow with a new immutable image tag.** It performs pre-rollout backup, migration, rollout and health checks.
-- [ ] **Step 3: Import the document via a one-off read-only mount.** Run the command twice and verify stable document/attachment/chunk counts.
-- [ ] **Step 4: Query through MCP path.** Test recall-first/rejected-only-by-admin, `lengthUTF8`, domain exact/suffix and QA/gold-set sections; do not print the entire source.
-- [ ] **Step 5: Verify denial from an ungranted synthetic actor inside a rollback transaction.**
-- [ ] **Step 6: Create a post-import encrypted backup, restore into `fbm_restore_knowledge_20260812`, run integrity/audit/privilege/MinIO verification, then remove only that isolated restore project and its temporary state.**
+- [x] **Step 1: Verify attachment SHA-256, UTF-8, line count, title/version/date and absence of secret patterns without printing full content.**
+- [x] **Step 2: Run the standard update workflow with a new immutable image tag.** It performs pre-rollout backup, migration, rollout and health checks.
+- [x] **Step 3: Import the document via a one-off read-only mount.** Run the command twice and verify stable document/attachment/chunk counts.
+- [x] **Step 4: Query through MCP path.** Test recall-first/rejected-only-by-admin, `lengthUTF8`, domain exact/suffix and QA/gold-set sections; do not print the entire source.
+- [x] **Step 5: Verify denial from an ungranted synthetic actor inside a rollback transaction.**
+- [x] **Step 6: Create a post-import encrypted backup, restore into `fbm_restore_knowledge_20260812`, run integrity/audit/privilege/MinIO verification, then remove only that isolated restore project and its temporary state.**
