@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "apps.estimates",
     "apps.exports",
     "apps.files",
+    "apps.knowledge",
     "apps.oauth",
     "apps.security",
     "apps.security_center",

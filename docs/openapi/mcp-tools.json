@@ -8,8 +8,8 @@
     "version": {"const": "0.1.0"},
     "tools": {
       "type": "array",
-      "minItems": 11,
-      "maxItems": 11,
+      "minItems": 12,
+      "maxItems": 12,
       "items": {"$ref": "#/$defs/tool"}
     },
     "forbidden_capabilities": {
@@ -21,7 +21,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["name", "scope", "read_only", "idempotency_required"],
       "properties": {
-        "name": {"enum": ["fbm_list_projects", "fbm_get_project", "fbm_list_datasets", "fbm_query_dataset", "fbm_get_product_cost_summary", "fbm_get_export_status", "fbm_search_contracts", "fbm_create_task", "fbm_add_task_comment", "fbm_request_export", "fbm_set_emergency_lock"]},
+        "name": {"enum": ["fbm_list_projects", "fbm_get_project", "fbm_list_datasets", "fbm_query_dataset", "fbm_get_product_cost_summary", "fbm_get_export_status", "fbm_search_contracts", "fbm_search_knowledge", "fbm_create_task", "fbm_add_task_comment", "fbm_request_export", "fbm_set_emergency_lock"]},
         "scope": {"enum": ["mcp:read", "mcp:write", "mcp:owner"]},
         "read_only": {"type": "boolean"},
         "idempotency_required": {"type": "boolean"}
@@ -37,6 +37,7 @@
     {"name": "fbm_get_product_cost_summary", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
     {"name": "fbm_get_export_status", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
     {"name": "fbm_search_contracts", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
+    {"name": "fbm_search_knowledge", "scope": "mcp:read", "read_only": true, "idempotency_required": false},
     {"name": "fbm_create_task", "scope": "mcp:write", "read_only": false, "idempotency_required": true},
     {"name": "fbm_add_task_comment", "scope": "mcp:write", "read_only": false, "idempotency_required": true},
     {"name": "fbm_request_export", "scope": "mcp:write", "read_only": false, "idempotency_required": true},

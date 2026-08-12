@@ -35,12 +35,12 @@
 - Consumes: `import_markdown_knowledge(source: Path, project: Project, actor: User, document_key: str, title: str, version: str, effective_date: date, store: ObjectStore | None, scanner: MalwareScanner | None, audit_sink: AuditSink | None) -> KnowledgeDocument`.
 - Produces: immutable `KnowledgeDocument` versions and `KnowledgeChunk` line locators.
 
-- [ ] **Step 1: Write failing parser/import tests.** Cover nested headings, technical tokens, start/end lines, exact SHA idempotency, same-version mutation rejection and malware rejection using synthetic Markdown plus in-memory store/scanner.
-- [ ] **Step 2: Run `pytest services/workspace_web/tests/knowledge/test_import.py -q`.** Confirm import/module failures before implementation.
-- [ ] **Step 3: Implement the minimal parser.** Use heading stack for `#`–`######`, retain source lines, split oversized sections at blank-line boundaries, cap each chunk at 8 000 characters and compute SHA-256 over UTF-8 chunk text.
-- [ ] **Step 4: Implement models and migration.** Enforce unique `(project, document_key, version)`, unique `(document, ordinal)`, conditional one-current-version constraint, MCP visibility/restriction checks and indexes on project/key/current.
-- [ ] **Step 5: Implement transactional import.** Validate the path before reading, parse before upload, call `quarantine_upload`, synchronously call `scan_attachment`, publish only CLEAN content and preserve immutable version semantics.
-- [ ] **Step 6: Run the focused tests and `makemigrations --check --dry-run`.** Expected: tests pass and no uncommitted migration drift.
+- [x] **Step 1: Write failing parser/import tests.** Cover nested headings, technical tokens, start/end lines, exact SHA idempotency, same-version mutation rejection and malware rejection using synthetic Markdown plus in-memory store/scanner.
+- [x] **Step 2: Run `pytest services/workspace_web/tests/knowledge/test_import.py -q`.** Confirm import/module failures before implementation.
+- [x] **Step 3: Implement the minimal parser.** Use heading stack for `#`–`######`, retain source lines, split oversized sections at blank-line boundaries, cap each chunk at 8 000 characters and compute SHA-256 over UTF-8 chunk text.
+- [x] **Step 4: Implement models and migration.** Enforce unique `(project, document_key, version)`, unique `(document, ordinal)`, conditional one-current-version constraint, MCP visibility/restriction checks and indexes on project/key/current.
+- [x] **Step 5: Implement transactional import.** Validate the path before reading, parse before upload, call `quarantine_upload`, synchronously call `scan_attachment`, publish only CLEAN content and preserve immutable version semantics.
+- [x] **Step 6: Run the focused tests and `makemigrations --check --dry-run`.** Expected: tests pass and no uncommitted migration drift.
 
 ### Task 2: Permission-aware knowledge search
 
@@ -52,11 +52,11 @@
 - Consumes: `KnowledgeSearchQuery(query: str, project_id: UUID | None = None, limit: int = 5)`.
 - Produces: `search_knowledge(actor: User, query: KnowledgeSearchQuery) -> list[KnowledgeSearchResult]`.
 
-- [ ] **Step 1: Write failing search tests.** A granted actor finds Russian text and `lengthUTF8`; another actor sees nothing; old versions and restricted chunks stay hidden; output has heading path and exact line range.
-- [ ] **Step 2: Run focused tests and confirm missing search implementation.**
-- [ ] **Step 3: Implement bounded search.** PostgreSQL combines Russian and simple vectors over chunk text/title/heading; SQLite fallback requires all normalized term prefixes; select only `projects_for(actor)`, current, visible, CLEAN and unrestricted rows.
-- [ ] **Step 4: Build a strict result DTO.** Return document id, title, version, effective date, source name, heading path, start/end lines and text capped to 1 200 characters.
-- [ ] **Step 5: Run all knowledge tests.**
+- [x] **Step 1: Write failing search tests.** A granted actor finds Russian text and `lengthUTF8`; another actor sees nothing; old versions and restricted chunks stay hidden; output has heading path and exact line range.
+- [x] **Step 2: Run focused tests and confirm missing search implementation.**
+- [x] **Step 3: Implement bounded search.** PostgreSQL combines Russian and simple vectors over chunk text/title/heading; SQLite fallback requires all normalized term prefixes; select only `projects_for(actor)`, current, visible, CLEAN and unrestricted rows.
+- [x] **Step 4: Build a strict result DTO.** Return document id, title, version, effective date, source name, heading path, start/end lines and text capped to 1 200 characters.
+- [x] **Step 5: Run all knowledge tests.**
 
 ### Task 3: Import command and MCP boundary
 
@@ -74,14 +74,14 @@
 - Modify: `services/mcp_gateway/tests/test_response_leakage.py`
 
 **Interfaces:**
-- Consumes: command flags `path`, `--project-code`, `--actor`, `--document-key`, `--title`, `--version`, `--effective-date`; MCP arguments `query`, optional `project_id`, `limit`.
+- Consumes: command flags `path`, `--project-code`, `--actor`, `--document-key`, `--title`, `--document-version`, `--effective-date`; MCP arguments `query`, optional `project_id`, `limit`.
 - Produces: `fbm_search_knowledge` under `mcp:read` with no idempotency key.
 
-- [ ] **Step 1: Write failing command and internal MCP tests.** Assert opaque error behavior, project isolation, exact response allowlist, no object key/local path and one audit decision.
-- [ ] **Step 2: Implement the management command.** Resolve actor/project, pass explicit typed metadata to importer and print only key/version/chunk count.
-- [ ] **Step 3: Implement internal Pydantic input and DTO dispatch.** Add tool to `SAFE_TOOL_NAMES`, call `search_knowledge`, serialize only defined fields and retain the existing output safety guard.
-- [ ] **Step 4: Implement gateway schema/tool.** Register `fbm_search_knowledge` as read-only/open-world false and add it to `TOOL_POLICIES` and server instructions.
-- [ ] **Step 5: Run workspace OAuth and gateway tests.**
+- [x] **Step 1: Write failing command and internal MCP tests.** Assert opaque error behavior, project isolation, exact response allowlist, no object key/local path and one audit decision.
+- [x] **Step 2: Implement the management command.** Resolve actor/project, pass explicit typed metadata to importer and print only key/version/chunk count.
+- [x] **Step 3: Implement internal Pydantic input and DTO dispatch.** Add tool to `SAFE_TOOL_NAMES`, call `search_knowledge`, serialize only defined fields and retain the existing output safety guard.
+- [x] **Step 4: Implement gateway schema/tool.** Register `fbm_search_knowledge` as read-only/open-world false and add it to `TOOL_POLICIES` and server instructions.
+- [x] **Step 5: Run workspace OAuth and gateway tests.**
 
 ### Task 4: Documentation, allowlist and full verification
 
@@ -96,10 +96,10 @@
 - Consumes: implemented twelfth MCP tool.
 - Produces: synchronized operator/user documentation and exact allowlist.
 
-- [ ] **Step 1: Update the JSON schema/tool list from 11 to 12.** Include only `fbm_search_knowledge` as `mcp:read`, read-only, no idempotency.
-- [ ] **Step 2: Update runbooks.** Document mounted one-off import path, immutable versions, citations and examples for language-gate questions.
-- [ ] **Step 3: Run `pytest -q`, Ruff, mypy, compose config and secret scan.**
-- [ ] **Step 4: Commit the implementation.** Stage only knowledge-related files and synchronized docs/tests.
+- [x] **Step 1: Update the JSON schema/tool list from 11 to 12.** Include only `fbm_search_knowledge` as `mcp:read`, read-only, no idempotency.
+- [x] **Step 2: Update runbooks.** Document mounted one-off import path, immutable versions, citations and examples for language-gate questions.
+- [x] **Step 3: Run `pytest -q`, Ruff, mypy, compose config and secret scan.**
+- [x] **Step 4: Commit the implementation.** Stage only knowledge-related files and synchronized docs/tests.
 
 ### Task 5: Production import and recoverability
 

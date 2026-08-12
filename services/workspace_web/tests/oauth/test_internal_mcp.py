@@ -300,6 +300,98 @@ def test_contract_search_is_bounded_permission_aware_and_audited(
     assert events[0].metadata["decision"] == "ALLOW"
 
 
+def test_knowledge_search_returns_only_cited_safe_chunks(client, roles, monkeypatch) -> None:
+    from apps.accounts.models import ProjectPermission, User
+    from apps.files.models import Attachment
+    from apps.knowledge.models import KnowledgeChunk, KnowledgeDocument
+    from apps.workspace.models import Client, Project, ProjectMember
+
+    member = User.objects.create_user(email="mcp-knowledge@example.test", role=roles["member"])
+    project = Project.objects.create(
+        client=Client.objects.create(name="Knowledge", slug="mcp-knowledge"),
+        name="Analytics knowledge",
+        code="MCP-KNOWLEDGE",
+        created_by=member,
+    )
+    ProjectMember.objects.create(project=project, user=member)
+    ProjectPermission.objects.create(
+        project_id=project.id,
+        user=member,
+        permission=roles["permissions"]["project.view"],
+    )
+    attachment = Attachment.objects.create(
+        project=project,
+        uploaded_by=member,
+        original_name="ru_language_gate_rules.md",
+        object_key="clean/mcp-knowledge",
+        declared_mime="text/plain",
+        detected_mime="text/plain",
+        size_bytes=500,
+        sha256="b" * 64,
+        status=Attachment.Status.CLEAN,
+    )
+    document = KnowledgeDocument.objects.create(
+        project=project,
+        attachment=attachment,
+        document_key="ru-language-gate",
+        title="Правила language gate",
+        version="1.0",
+        effective_date=date(2026, 7, 1),
+        source_sha256="b" * 64,
+    )
+    KnowledgeChunk.objects.create(
+        document=document,
+        ordinal=1,
+        heading_path="Правила / UTF-8",
+        start_line=73,
+        end_line=81,
+        text="Для кириллицы используется lengthUTF8, а не length.",
+        text_sha256="c" * 64,
+    )
+    KnowledgeChunk.objects.create(
+        document=document,
+        ordinal=2,
+        heading_path="Restricted",
+        start_line=82,
+        end_line=83,
+        text="SALARY-CANARY скрытый фрагмент",
+        text_sha256="d" * 64,
+        is_restricted=True,
+        restricted_reason="PRIVATE",
+    )
+    events = []
+    monkeypatch.setattr("apps.oauth.internal_api._record", events.append)
+
+    response = _call(
+        client,
+        member.id,
+        "fbm_search_knowledge",
+        {"query": "lengthUTF8", "project_id": str(project.id), "limit": 5},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store, max-age=0"
+    assert response.json()["results"] == [
+        {
+            "document_id": str(document.id),
+            "title": "Правила language gate",
+            "version": "1.0",
+            "effective_date": "2026-07-01",
+            "source_name": "ru_language_gate_rules.md",
+            "heading_path": "Правила / UTF-8",
+            "start_line": 73,
+            "end_line": 81,
+            "text": "Для кириллицы используется lengthUTF8, а не length.",
+        }
+    ]
+    serialized = response.content.decode()
+    assert "SALARY-CANARY" not in serialized
+    assert "object_key" not in serialized
+    assert len(events) == 1
+    assert events[0].action == "mcp.tool.search_knowledge"
+    assert events[0].metadata["decision"] == "ALLOW"
+
+
 @pytest.mark.parametrize(
     "arguments",
     [

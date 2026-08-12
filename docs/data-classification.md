@@ -13,6 +13,7 @@
 - Preview и query имеют allowlist metrics/dimensions/operators, limit строк, байт и времени.
 - Вложения сначала попадают в quarantine, проходят MIME/extension/size/zip checks и ClamAV; до статуса CLEAN скачивание запрещено.
 - Shared Codex project не содержит raw documents, credentials или production `.env`. Codex получает лишь результат разрешённого MCP tool.
+- INTERNAL-документы базы знаний хранятся как private CLEAN attachments; MCP возвращает только current/unrestricted фрагменты до 1 200 символов с заголовком и диапазоном строк.
 - Team finance summary считается RESTRICTED-derived, но выдаётся как отдельный безопасный DTO: диапазон, валюта, месяц и версия policy.
 - Superset credentials относятся к RESTRICTED и хранятся только в mounted `0600` files. В каталог попадают hostname и allowlisted dataset ids, но не логины, пароли или access tokens.
 - Агрегированные social/API metrics относятся к INTERNAL. Пользовательские идентификаторы, email, auth tables, персональные платежи, возвраты и выручка по пользователю не входят в общий аналитический каталог.

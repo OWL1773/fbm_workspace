@@ -30,6 +30,11 @@ from apps.estimates.services import request_team_estimate
 from apps.exports.models import ExportRequest
 from apps.exports.policy import ExportCommand
 from apps.exports.services import create_export_request
+from apps.knowledge.services import (
+    KnowledgeSearchQuery,
+    KnowledgeSearchResult,
+    search_knowledge,
+)
 from apps.security_center.rules import activate_emergency_lock, release_emergency_lock
 from apps.workspace.models import Project
 from apps.workspace.services.comments import AddCommentCommand, add_comment
@@ -50,6 +55,7 @@ SAFE_TOOL_NAMES = frozenset(
         "fbm_get_product_cost_summary",
         "fbm_get_export_status",
         "fbm_search_contracts",
+        "fbm_search_knowledge",
         "fbm_create_task",
         "fbm_add_task_comment",
         "fbm_request_export",
@@ -133,6 +139,14 @@ class ContractSearchInput(BaseModel):
         "OTHER",
     ] | None = None
     contract_id: UUID | None = None
+    limit: int = Field(default=5, ge=1, le=5)
+
+
+class KnowledgeSearchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(min_length=1, max_length=500)
+    project_id: UUID | None = None
     limit: int = Field(default=5, ge=1, le=5)
 
 
@@ -293,6 +307,20 @@ def _contract_summary(result: ContractSearchResult) -> dict[str, object]:
     }
 
 
+def _knowledge_summary(result: KnowledgeSearchResult) -> dict[str, object]:
+    return {
+        "document_id": str(result.document_id),
+        "title": result.title,
+        "version": result.version,
+        "effective_date": result.effective_date.isoformat(),
+        "source_name": result.source_name,
+        "heading_path": result.heading_path,
+        "start_line": result.start_line,
+        "end_line": result.end_line,
+        "text": result.text,
+    }
+
+
 def _dispatch(
     actor: User, tool: str, arguments: dict[str, Any], *, correlation_id: UUID
 ) -> dict[str, Any]:
@@ -365,6 +393,17 @@ def _dispatch(
             ),
         )
         return {"results": [_contract_summary(result) for result in results]}
+    if tool == "fbm_search_knowledge":
+        knowledge_input = KnowledgeSearchInput.model_validate(arguments)
+        knowledge_results = search_knowledge(
+            actor,
+            KnowledgeSearchQuery(
+                query=knowledge_input.query,
+                project_id=knowledge_input.project_id,
+                limit=knowledge_input.limit,
+            ),
+        )
+        return {"results": [_knowledge_summary(result) for result in knowledge_results]}
     if tool == "fbm_create_task":
         task_input = CreateTaskInput.model_validate(arguments)
         task = create_task(

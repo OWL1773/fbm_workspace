@@ -124,6 +124,7 @@ def test_authenticated_streamable_http_initializes_and_lists_only_allowlisted_to
             "fbm_get_product_cost_summary",
             "fbm_get_export_status",
             "fbm_search_contracts",
+            "fbm_search_knowledge",
             "fbm_create_task",
             "fbm_add_task_comment",
             "fbm_request_export",

@@ -56,6 +56,7 @@ TOOL_POLICIES: dict[str, ToolPolicy] = {
     "fbm_get_product_cost_summary": ToolPolicy("mcp:read"),
     "fbm_get_export_status": ToolPolicy("mcp:read"),
     "fbm_search_contracts": ToolPolicy("mcp:read"),
+    "fbm_search_knowledge": ToolPolicy("mcp:read"),
     "fbm_create_task": ToolPolicy("mcp:write", write=True),
     "fbm_add_task_comment": ToolPolicy("mcp:write", write=True),
     "fbm_request_export": ToolPolicy("mcp:write", write=True),

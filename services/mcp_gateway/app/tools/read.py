@@ -148,3 +148,22 @@ def register_read_tools(server: MCPServer, guard: ToolGuard) -> None:
                 "limit": limit,
             },
         )
+
+    @server.tool(
+        name="fbm_search_knowledge",
+        description=(
+            "Ищет по доступной базе знаний и возвращает безопасные фрагменты "
+            "с разделами и строками источника."
+        ),
+        annotations=READ_ONLY,
+    )
+    async def search_knowledge(
+        query: Annotated[str, Field(min_length=1, max_length=500)],
+        project_id: UUID | None = None,
+        limit: Annotated[int, Field(ge=1, le=5)] = 5,
+    ) -> dict[str, Any]:
+        return await guard.invoke(
+            "fbm_search_knowledge",
+            actor=current_actor(),
+            arguments={"query": query, "project_id": project_id, "limit": limit},
+        )

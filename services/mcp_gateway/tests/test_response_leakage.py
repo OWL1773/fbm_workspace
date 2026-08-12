@@ -55,6 +55,7 @@ def test_mcp_tool_names_and_schemas_have_no_raw_access_surface() -> None:
         "fbm_get_product_cost_summary",
         "fbm_get_export_status",
         "fbm_search_contracts",
+        "fbm_search_knowledge",
         "fbm_create_task",
         "fbm_add_task_comment",
         "fbm_request_export",

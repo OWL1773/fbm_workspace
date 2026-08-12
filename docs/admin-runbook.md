@@ -53,6 +53,22 @@ docker compose --env-file /etc/fbm/production.env run --rm workspace-web \
 
 Команда не читает и не переносит секреты в БД. Она разрешает только четыре семантических набора: social overview, активные YouTube-каналы за фиксированные 30 календарных дней, API activity summary и агрегаты API/MCP traffic. После добавления или отзыва пользователя повторно запустить команду. Ежемесячно сверять Superset dataset ids и список полей; `auth_user`, персональные платежи и любые SQL expressions запрещены.
 
+## База проектных знаний
+
+Нормативный Markdown импортируется только из одноразового read-only mount. Файл не копируется в checkout и не выводится в логи:
+
+```bash
+docker compose --env-file /etc/fbm/production.env run --rm \
+  -v /trusted/import/rule.md:/import/source.md:ro workspace-web \
+  python manage.py import_markdown_knowledge /import/source.md \
+  --project-code ANALYTICS --actor owner@example.test \
+  --document-key ru-language-gate \
+  --title 'Правила language gate для признаков русскоязычности' \
+  --document-version 1.0 --effective-date 2026-07-01
+```
+
+Одинаковый SHA-256 и версия импортируются идемпотентно. Другое содержимое под существующей версией отклоняется; для изменения выпускается новая версия. После импорта проверить поиск через `fbm_search_knowledge`, затем выполнить backup и isolated restore verification.
+
 ## Обновления и проверки
 
 Использовать только `scripts/update.sh`; он делает secret scan → backup → build → forward migrate → rollout → health. `rollback.sh` возвращает предыдущие images без down migration. После каждого обновления проверить login, разрешённый вопрос, denial hidden field, team cost range и export request.
