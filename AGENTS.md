@@ -16,15 +16,26 @@ This file is a routing contract, not a business-data snapshot. Never add volatil
 
 ## Route questions to the authoritative source
 
-- Current clients, projects, and tasks: use `fbm_list_projects` and `fbm_get_project` through the current user's FBM connection.
-- Internal normative or product rules: use `fbm_search_knowledge`. Cite the document title, version, heading or locator, and effective date when returned.
-- Contracts, counterparties, terms, amounts, obligations, and risks: use `fbm_search_contracts`.
-- Current analytics: first use `fbm_list_datasets`, consult the active `docs/analytics-semantic-layer.md` for metric meaning, then use `fbm_query_dataset` with allowed fields and filters.
-- Product cost summaries: use `fbm_get_product_cost_summary`; never infer individual compensation from a team result.
-- Product behavior, architecture, operations, security, and implementation status: use the active worktree documentation and verify against code or fresh test output when the question requires it.
-- Code changes and diagnostics: work in the relevant active worktree and follow its nearest `AGENTS.md`.
+### Current analytics: use Superset in Chrome automatically
 
-Use the available governed FBM tools rather than asking the user which source to choose. If a named tool is not exposed in the current session, inspect the configured FBM integration safely. If the integration is unavailable or authorization is missing, explain the limitation and the single user action required; do not silently replace live data with repository examples.
+For every question that depends on current analytics, load and follow the Browser skill, use the user's authenticated Chrome session, and choose the source yourself:
+
+- FBM API, social networks, authors, channels, subscribers, posts, and parsing freshness: `https://bi.fbmapi.ru`.
+- Maxstat, YouTube activity, API usage, and MCP product analytics: `https://bi.mindful42.ru`.
+
+Open the appropriate Superset and answer from a fresh read-only query. Prefer an existing dashboard or chart when it directly answers the question; otherwise inspect Datasets and use the closest dataset in Explore. Select the aggregate metric and filters, run the query, verify the visible result and freshness, and do not save the chart.
+
+Do not ask the user for the Superset URL, dataset, chart, column, filter syntax, or tool name when these can be discovered in the interface. Keep the browser in the background unless the user asks to see it or an unavoidable login blocks progress.
+
+For social-channel questions, a known starting point in `bi.fbmapi.ru` is the dataset `FBM API: соцсети — топ русскоязычных каналов`, with fields including `latest_snapshot`, `social`, `channel_id`, `channel_name`, `subscribers`, `posts_known`, and `lag_hours`. For a question about TikTok channels whose names contain Cyrillic `А/а`, filter `social` to TikTok, apply a case-insensitive name filter or equivalent explicit filters for `А` and `а`, and count distinct `channel_id`. Do not silently match Latin `a`.
+
+Use the active implementation's `docs/analytics-semantic-layer.md` for metric definitions and freshness semantics only. The browser-first routing in this root file overrides older tool-routing language in that document. Dataset names and fields are hints; inspect the current Superset schema before querying.
+
+### Other project questions
+
+- Product behavior, architecture, operations, security, and implementation status: use the active worktree documentation and verify against code or fresh test output when needed.
+- Code changes and diagnostics: work in the relevant active worktree and follow its nearest `AGENTS.md`.
+- Internal documents or live operational data outside the two Superset installations: use only a source that is actually available in the current session. Do not invent an integration or present repository examples as live data.
 
 ## Freshness rules
 
@@ -37,9 +48,12 @@ Use the available governed FBM tools rather than asking the user which source to
 ## Safety and authorization
 
 - Every answer remains limited by the current user's identity, role, project grants, dataset grants, field allowlists, and response limits.
-- Prefer approved FBM MCP or application interfaces. Do not bypass them through direct PostgreSQL, MinIO, Docker/container, secret-file, backup, raw filesystem, generic SQL, shell, environment, or finance-schema access merely because local access is technically possible.
+- Superset work is read-only by default. Navigation, unsaved Explore controls, query execution, and reading visible results may run automatically. Do not save or overwrite charts, dashboards, datasets, or queries; do not change users, permissions, settings, or database connections; do not export raw data.
+- Do not use SQL Lab in the automatic workflow. If dashboards, charts, and Explore datasets cannot answer the question, report the missing dataset or field instead of composing arbitrary SQL.
+- Reuse the authenticated Chrome session without inspecting cookies, local storage, saved passwords, or credential files. If the session expires, try browser-supported autofill; ask only for an unavoidable one-time interactive login.
+- Do not bypass Superset through direct PostgreSQL, MinIO, Docker/container, secret-file, backup, raw filesystem, generic SQL, shell, environment, or finance-schema access merely because local access is technically possible.
 - Do not expose credentials, secrets, tokens, raw private documents, unrestricted source rows, salaries, individual rates, or exact finance data.
-- Read-only discovery and fresh governed queries may run automatically. Side effects, writes, exports, security controls, deployments, and destructive actions still follow their normal confirmation and authorization rules.
+- Read-only discovery and fresh Superset queries may run automatically. Side effects, writes, exports, security controls, deployments, and destructive actions still follow their normal confirmation and authorization rules.
 - When an authorized interface fails, report it as unavailable instead of widening the access path.
 
 ## User-facing answers
