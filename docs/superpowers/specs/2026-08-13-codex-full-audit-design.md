@@ -2,7 +2,7 @@
 
 **Статус:** дизайн одобрен владельцем 2026-08-13
 
-**Область:** доступ двух коллег с личных Codex/OpenAI-аккаунтов к проекту на Mac mini
+**Область:** доступ двух коллег с личных Codex/OpenAI-аккаунтов к выделенной Linux reader-VM на Mac mini
 
 ## 1. Цель
 
@@ -13,25 +13,30 @@
 ## 2. Принятые решения
 
 1. `Control this Mac` не используется для коллег: этот режим связывает устройства одного ChatGPT account/workspace и не даёт персональную атрибуцию двум независимым личным аккаунтам.
-2. Каждый коллега подключается к Mac mini как к SSH host из своего Codex desktop app.
-3. У каждого коллеги отдельный непривилегированный macOS/Unix account и отдельный SSH public key. Общий системный account, общий SSH key и общий Codex account запрещены.
-4. Коллеги работают только с отдельным read-only зеркалом репозитория. Рабочий checkout владельца, production VM, Docker socket, credentials, backups и private data им недоступны.
+2. На Mac mini запускается выделенная Ubuntu LTS reader-VM под Lima. Коллеги подключаются к её SSH endpoint из своих Codex desktop apps; host macOS не является их рабочей средой.
+3. У каждого коллеги отдельный непривилегированный Linux account внутри reader-VM и отдельный SSH public key. Общий системный account, общий SSH key и общий Codex account запрещены.
+4. Коллеги работают только с отдельным read-only snapshot репозитория внутри reader-VM. Host filesystem не монтируется в VM. Рабочий checkout владельца, production VM, Docker socket, credentials, backups и private data им недоступны.
 5. Git версионирует конфигурацию, скрипты установки и код проверки. Сами журналы и стенограммы никогда не помещаются в Git.
 6. Codex lifecycle hooks устанавливаются как system-managed hooks через `/etc/codex/requirements.toml`, принудительно включаются и не зависят от доверия к project-local hooks.
 7. Полные диалоги хранятся в отдельном защищённом conversation archive. Существующий FBM audit продолжает хранить только redacted metadata и хеши; полный текст не записывается в PostgreSQL audit events.
-8. Для dedicated reader accounts журналируются все Codex-сессии независимо от текущего каталога: смена `cwd` не должна позволять обойти аудит. Для владельца журналируются сессии, связанные с рабочим checkout или read-only зеркалом. Прочие личные сессии владельца не относятся к проекту и отбрасываются.
+8. Для dedicated reader accounts журналируются все Codex-сессии внутри reader-VM независимо от текущего каталога: смена `cwd` не должна позволять обойти аудит. Личные сессии владельца на host macOS в этот архив не входят.
+9. Linux `auditd` независимо фиксирует SSH lifecycle и process-exec metadata reader UID. Полные аргументы процессов в OS audit не сохраняются, чтобы пароль или токен из ошибочно введённой команды не попал в журнал; полный разрешённый tool payload поступает через managed Codex hooks после redaction.
 
 ## 3. Рассмотренные варианты
 
-### 3.1. SSH + отдельные accounts + managed hooks — выбран
+### 3.1. Linux reader-VM + SSH + отдельные accounts + managed hooks — выбран
 
-Этот вариант даёт независимую идентичность на трёх уровнях: личный Codex account, SSH key и локальный UID. OS permissions обеспечивают read-only независимо от поведения модели, а managed hooks нельзя отключить пользовательским `config.toml`.
+Этот вариант даёт независимую идентичность на трёх уровнях: личный Codex account, SSH key и локальный UID. VM не монтирует host filesystem; OS permissions обеспечивают read-only независимо от поведения модели, managed hooks нельзя отключить пользовательским `config.toml`, а Linux audit subsystem фиксирует обход hook path без неподдерживаемого macOS system extension.
 
-### 3.2. Только персональный MCP
+### 3.2. Отдельные accounts непосредственно в macOS — отклонён
+
+На актуальной macOS OpenBSM устарел и отключён по умолчанию, а его системная замена Endpoint Security требует подписанного system extension и специального entitlement. Поэтому прямой доступ коллег к host macOS не даёт практически развёртываемую независимую гарантию полного process audit и дополнительно расширяет доступ к host. Выделенная Linux VM с `auditd` уменьшает поверхность доступа и делает контроль проверяемым штатными средствами ОС.
+
+### 3.3. Только персональный MCP
 
 Существующий MCP уже повторно проверяет actor, project grants, scopes и поля ответа и создаёт audit event на каждый вызов. Однако этот путь не даёт коллегам читать репозиторий и не предоставляет владельцу централизованный полный текст их Codex-чатов. Он остаётся обязательным каналом для governed business data, но не заменяет SSH-аудит.
 
-### 3.3. Только Git или shell history
+### 3.4. Только Git или shell history
 
 Git видит лишь сохранённые изменения, а shell history не видит вопросы, ответы, чтение файлов, MCP calls и ошибки инструментов. Оба механизма полезны как дополнительная проверка, но не являются журналом Codex-сессии.
 
@@ -55,19 +60,21 @@ Managed hooks являются сильной обязательной точк�
 
 ## 5. Архитектура доступа
 
-### 5.1. Accounts и SSH
+### 5.1. Reader-VM, accounts и SSH
 
-- Для каждого коллеги создаётся отдельный standard/non-admin account без `sudo` и без членства в группах владельца, Docker/virtualization и production services.
+- Ubuntu LTS reader-VM запускается Lima с фиксированной версией образа, без host mounts и без container runtime. Ресурсы VM ограничены; production VM и её сеть не подключаются к reader-VM.
+- SSH VM слушает отдельный guest port, проброшенный Lima только на явно заданный частный LAN- или Tailscale-адрес Mac mini. Wildcard/public binding и router port forwarding запрещены.
+- Для каждого коллеги создаётся отдельный standard/non-admin Linux account без `sudo` и без членства в группах владельца, Lima/Docker/virtualization и production services.
 - SSH разрешён только по персональному public key. Password authentication для этих accounts запрещён.
 - TCP/agent/X11 forwarding, tunnels и port forwarding для reader accounts запрещены. Accounts предназначены только для Codex Remote; иной SSH process-exec создаёт alert и остаётся видимым в OS audit.
-- Accounts не получают доступ к owner home, `/etc/codex`, audit archive, production VM data, backup media и secret paths.
+- Accounts не получают доступ к host macOS, `/etc/codex`, audit archive, production VM data, backup media и secret paths.
 - SSH login/logout и UID сохраняются как отдельные metadata events. Отзыв доступа выполняется удалением конкретного public key и блокировкой конкретного account без воздействия на второго коллегу.
 
 ### 5.2. Read-only зеркало
 
-Отдельное зеркало размещается в owner-controlled каталоге вне home коллег. Оно принадлежит владельцу/служебному account; коллегам выдаются только read и directory traverse permissions. Запись блокируется OS ACL/mode bits, а не только Codex sandbox.
+Отдельный snapshot размещается в `/srv/fbm` внутри reader-VM вне home коллег. Он принадлежит `root`/служебному account; коллегам выдаются только read и directory traverse permissions. Запись блокируется Linux ownership/mode bits, immutable publish procedure и Codex sandbox, причём host checkout в VM не монтируется.
 
-Владелец обновляет основную ветку в своём checkout. Синхронизация зеркала запускается владельцем или root-owned job и выполняет fast-forward/atomic replacement только из явно разрешённой ветки и remote. Коллеги не имеют write access к working tree, `.git`, sync script или его configuration. После обновления сохраняются commit SHA, tree hash, timestamp и результат проверки чистоты зеркала.
+Владелец обновляет основную ветку в своём checkout. Синхронизация экспортирует явно указанный commit через owner-run host wrapper, копирует bundle/archive в staging reader-VM и вызывает root-owned publisher. Publisher проверяет repository identity, commit и tree, создаёт новый root-owned release и атомарно переключает `/srv/fbm/project`. Коллеги не имеют write access к snapshot, repository metadata, sync script или его configuration. После обновления сохраняются commit SHA, tree hash, timestamp и результат проверки чистоты snapshot.
 
 Symlinks, submodules и worktree metadata проверяются перед публикацией зеркала: путь не должен выводить читателя к owner home, secret paths или production state.
 
@@ -89,7 +96,7 @@ System requirements принудительно включают hooks и доб�
 
 ### 6.2. Privileged collector
 
-Root-owned launchd service принимает события только через локальный Unix socket. Collector определяет peer UID из socket credentials и не доверяет полю username внутри payload. Он сопоставляет UID с разрешённым actor, выполняет redaction, canonical serialization, append и `fsync`, затем возвращает receipt с sequence number и event hash.
+Root-owned systemd service внутри reader-VM принимает события только через локальный Unix socket. Collector определяет peer UID через Linux `SO_PEERCRED` и не доверяет полю username внутри payload. Он сопоставляет UID с разрешённым actor, выполняет redaction, canonical serialization, append и `fsync`, затем возвращает receipt с sequence number и event hash.
 
 Клиентские accounts не могут читать socket responses других клиентов, менять collector executable/configuration, перезаписывать журнал или удалять предыдущие записи. Некорректные, слишком большие, неизвестные или повторно отправленные payloads отклоняются и создают security alert без сохранения запрещённого содержимого.
 
@@ -110,7 +117,7 @@ Root-owned launchd service принимает события только чер
 
 ### 6.4. Transcript archive
 
-На `Stop` и `SessionEnd`, когда доступен `transcript_path`, collector получает snapshot через hook stream, а не путь для произвольного чтения. Snapshot рекурсивно обрабатывается как недоверенная структура: все строковые поля проходят size limits и redaction, после чего структурная копия сохраняется отдельно от searchable event index и связывается с event chain своим digest. Нестабильный формат помечается собственной версией и остаётся opaque для бизнес-логики; parser failure не уничтожает уже собранные hook events.
+На `Stop` и `SessionEnd`, когда доступен `transcript_path`, непривилегированный hook client читает только transcript текущего session owner, формирует bounded snapshot и передаёт его collector через hook stream; collector не принимает произвольный filesystem path для чтения. Snapshot рекурсивно обрабатывается как недоверенная структура: все строковые поля проходят size limits и redaction, после чего структурная копия сохраняется отдельно от searchable event index и связывается с event chain своим digest. Нестабильный формат помечается собственной версией и остаётся opaque для бизнес-логики; parser failure не уничтожает уже собранные hook events.
 
 Незавершённая из-за crash сессия может не получить `SessionEnd`. Поэтому prompt/tool/stop events записываются по мере работы, а owner-only recovery job ищет только заранее разрешённые Codex transcript locations reader accounts и добавляет найденный остаток как `recovered_transcript` с явной отметкой происхождения.
 
@@ -129,9 +136,9 @@ Root-owned launchd service принимает события только чер
 
 ## 8. Хранение, целостность и просмотр
 
-- Event index и transcript blobs находятся вне repository в owner/root-only каталоге на FileVault-protected volume.
+- Event index и transcript blobs находятся вне repository в root-only каталоге на reader-VM disk, который физически хранится на FileVault-protected Mac mini.
 - Записи append-only и образуют SHA-256 chain по canonical payload. Ежедневный checkpoint подписывается/хешируется отдельно.
-- Archive получает отдельный owner-controlled encrypted backup с независимым key/namespace. Он не смешивается с production PostgreSQL/MinIO backup, не меняет production manifest и не доступен reader accounts.
+- Archive получает отдельный owner-controlled encrypted backup с независимым key/namespace и repository location, заданным владельцем при развёртывании. Он не смешивается с production PostgreSQL/MinIO backup, не меняет production manifest и не доступен reader accounts.
 - Ротация создаёт новые сегменты, не разрывая цепь: первый event нового сегмента ссылается на последний hash предыдущего.
 - В MVP автоматическое удаление не выполняется. Disk usage контролируется; приближение к лимиту создаёт alert и блокирует новые reader sessions до безопасного расширения или явно утверждённой retention policy.
 - Полный текст доступен только владельцу через owner-only viewer/CLI с фильтрами actor, date, session и event. Коллеги не могут читать собственные или чужие архивы.
@@ -158,7 +165,7 @@ MCP Gateway остаётся единственной точкой доступ�
 
 1. Два reader accounts получают разные actor identities; подмена username в payload не меняет UID-derived actor.
 2. Reader может читать разрешённые файлы зеркала, но не может создать, изменить, удалить или переименовать файл, изменить Git refs/config или выйти через symlink.
-3. Owner checkout остаётся writable владельцу и также журналируется только внутри project scope.
+3. Owner checkout остаётся writable владельцу на host macOS и физически не доступен reader-VM; публикация snapshot не изменяет owner checkout.
 4. Полный synthetic prompt и assistant answer восстанавливаются в правильном порядке.
 5. Bash, unified exec, `apply_patch`, MCP, permission, subagent и compaction fixture events записываются с input/outcome.
 6. Secrets, private keys, salaries/rates и confidential fixture contents отсутствуют в event files, blobs, errors и test output.
@@ -168,7 +175,8 @@ MCP Gateway остаётся единственной точкой доступ�
 10. Viewer доступен владельцу и отказан reader accounts; просмотр создаёт metadata audit event.
 11. Mirror sync публикует только чистый разрешённый commit и сохраняет commit/tree evidence.
 12. Existing MCP authorization, response allowlists и audit tests продолжают проходить без ослабления.
-13. Команда reader UID вне Codex hook path видна в OS audit и создаёт alert; port/tunnel/agent forwarding отклоняются.
+13. Команда reader UID вне Codex hook path видна в Linux audit metadata и создаёт alert; port/tunnel/agent forwarding отклоняются.
+14. Lima VM не имеет host mounts; SSH port недоступен через public/wildcard binding и доступен только по утверждённому private network address.
 
 ## 12. Документация и эксплуатация
 
