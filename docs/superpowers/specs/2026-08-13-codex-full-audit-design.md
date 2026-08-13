@@ -20,7 +20,7 @@
 6. Codex lifecycle hooks устанавливаются как system-managed hooks через `/etc/codex/requirements.toml`, принудительно включаются и не зависят от доверия к project-local hooks.
 7. Полные диалоги хранятся в отдельном защищённом conversation archive. Существующий FBM audit продолжает хранить только redacted metadata и хеши; полный текст не записывается в PostgreSQL audit events.
 8. Для dedicated reader accounts журналируются все Codex-сессии внутри reader-VM независимо от текущего каталога: смена `cwd` не должна позволять обойти аудит. Личные сессии владельца на host macOS в этот архив не входят.
-9. Linux `auditd` независимо фиксирует SSH lifecycle и process-exec metadata reader UID. Полные аргументы процессов в OS audit не сохраняются, чтобы пароль или токен из ошибочно введённой команды не попал в журнал; полный разрешённый tool payload поступает через managed Codex hooks после redaction.
+9. Linux `auditd` независимо фиксирует SSH lifecycle и process-exec metadata reader UID. `auditd` не пишет raw events на диск: root-owned realtime plugin немедленно отбрасывает `EXECVE` argv, `PROCTITLE` и raw record, сохраняя только allowlisted metadata. Так пароль или токен из ошибочно введённой команды не попадает в журнал; полный разрешённый tool payload поступает через managed Codex hooks после redaction.
 
 ## 3. Рассмотренные варианты
 
@@ -142,7 +142,7 @@ Root-owned systemd service внутри reader-VM принимает событ�
 - Ротация создаёт новые сегменты, не разрывая цепь: первый event нового сегмента ссылается на последний hash предыдущего.
 - В MVP автоматическое удаление не выполняется. Disk usage контролируется; приближение к лимиту создаёт alert и блокирует новые reader sessions до безопасного расширения или явно утверждённой retention policy.
 - Полный текст доступен только владельцу через owner-only viewer/CLI с фильтрами actor, date, session и event. Коллеги не могут читать собственные или чужие архивы.
-- Каждый просмотр, export или утверждённое удаление conversation archive создаёт metadata event в существующем FBM audit без копирования текста.
+- Каждый просмотр, export или утверждённое удаление conversation archive создаёт metadata event в локальной hash chain без копирования текста. Если операция инициирована через авторизованный FBM backend, тот дополнительно создаёт обычный metadata event в существующем FBM audit; локальный viewer не получает прямой доступ к production audit database.
 
 ## 9. Связь с существующим FBM audit
 
