@@ -56,15 +56,18 @@ class SegmentedEventStore:
         return self.root / ".append.lock"
 
     def _prepare_root(self) -> None:
-        if self.root.exists() or self.root.is_symlink():
+        try:
+            self.root.mkdir(parents=True, mode=0o700)
+        except FileExistsError:
+            pass
+        try:
             info = self.root.lstat()
-            if self.root.is_symlink() or not stat.S_ISDIR(info.st_mode):
-                raise ArchiveSecurityError(f"archive root is not a real directory: {self.root}")
-            if self.require_secure_permissions and info.st_mode & 0o077:
-                raise ArchiveSecurityError(f"archive root permissions are too broad: {self.root}")
-            return
-        self.root.mkdir(parents=True, mode=0o700)
-        self.root.chmod(0o700)
+        except OSError as exc:
+            raise ArchiveSecurityError(f"unavailable archive root: {self.root}") from exc
+        if self.root.is_symlink() or not stat.S_ISDIR(info.st_mode):
+            raise ArchiveSecurityError(f"archive root is not a real directory: {self.root}")
+        if self.require_secure_permissions and info.st_mode & 0o077:
+            raise ArchiveSecurityError(f"archive root permissions are too broad: {self.root}")
 
     @staticmethod
     def _assert_regular(path: Path) -> None:
