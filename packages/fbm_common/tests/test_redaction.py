@@ -47,6 +47,15 @@ def test_redact_mapping_neutralizes_log_injection_in_allowed_strings() -> None:
     }
 
 
+def test_redact_mapping_can_preserve_multiline_archive_text() -> None:
+    result = redact_mapping(
+        {"message": "первая строка\r\nвторая строка\rтретья"},
+        preserve_multiline=True,
+    )
+
+    assert result == {"message": "первая строка\nвторая строка\nтретья"}
+
+
 def test_personal_compensation_detection_does_not_block_legal_rates() -> None:
     assert contains_personal_compensation("Персональная ставка сотрудника — 5000 руб.")
     assert contains_personal_compensation("Оклад руководителя — 500000 руб.")
