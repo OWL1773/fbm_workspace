@@ -1,0 +1,2 @@
+{"type":"user","session_id":"fixture-session","content":[{"type":"text","text":"Что умеет проект?"}],"unknown_future_field":"preserve-me"}
+{"type":"assistant","session_id":"fixture-session","content":[{"type":"text","text":"Проект предоставляет рабочее пространство FBM."}]}
