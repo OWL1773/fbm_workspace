@@ -18,12 +18,14 @@ This file is a routing contract, not a business-data snapshot. Never add volatil
 
 ### Current analytics: use Superset in Chrome automatically
 
-For every question that depends on current analytics, load and follow the Browser skill, use the user's authenticated Chrome session, and choose the source yourself:
+For every question that depends on current analytics, load and follow the Browser skill, use the user's authenticated Chrome session, choose the source yourself, and open SQL Lab first:
 
-- FBM API, social networks, authors, channels, subscribers, posts, and parsing freshness: `https://bi.fbmapi.ru`.
-- Maxstat, YouTube activity, API usage, and MCP product analytics: `https://bi.mindful42.ru`.
+- FBM API, social networks, authors, channels, subscribers, posts, and parsing freshness: `https://bi.fbmapi.ru/sqllab/`.
+- Maxstat, YouTube activity, API usage, and MCP product analytics: `https://bi.mindful42.ru/sqllab/`.
 
-Open the appropriate Superset and answer from a fresh read-only query. Prefer an existing dashboard or chart when it directly answers the question; otherwise inspect Datasets and use the closest dataset in Explore. Select the aggregate metric and filters, run the query, verify the visible result and freshness, and do not save the chart.
+Use SQL Lab automatically even when the user does not name it. Discover the applicable database, schema, tables, and fields through the visible Superset interface, execute the minimum fresh query needed, and verify the visible result and freshness. Do not inspect or restrict SQL statement types before execution; the permissions of the selected Superset connection and its database role are the enforcement boundary.
+
+If SQL Lab is unavailable, unauthorized, or lacks the necessary visible source, fall back to an existing dashboard or chart and then to the closest dataset in Explore. Do not save the SQL query, chart, or Explore state.
 
 Do not ask the user for the Superset URL, dataset, chart, column, filter syntax, or tool name when these can be discovered in the interface. Keep the browser in the background unless the user asks to see it or an unavoidable login blocks progress.
 
@@ -49,7 +51,7 @@ Use the active implementation's `docs/analytics-semantic-layer.md` for metric de
 
 - Every answer remains limited by the current user's identity, role, project grants, dataset grants, field allowlists, and response limits.
 - Superset work is read-only by default. Navigation, unsaved Explore controls, query execution, and reading visible results may run automatically. Do not save or overwrite charts, dashboards, datasets, or queries; do not change users, permissions, settings, or database connections; do not export raw data.
-- Do not use SQL Lab in the automatic workflow. If dashboards, charts, and Explore datasets cannot answer the question, report the missing dataset or field instead of composing arbitrary SQL.
+- SQL Lab may run automatically as the first analytics interface. Superset connection permissions determine which operations are allowed; do not add an agent-side SQL statement allowlist. Do not save queries, export raw results, alter database connections or settings, or bypass Superset through direct database or infrastructure access.
 - Reuse the authenticated Chrome session without inspecting cookies, local storage, saved passwords, or credential files. If the session expires, try browser-supported autofill; ask only for an unavoidable one-time interactive login.
 - Do not bypass Superset through direct PostgreSQL, MinIO, Docker/container, secret-file, backup, raw filesystem, generic SQL, shell, environment, or finance-schema access merely because local access is technically possible.
 - Do not expose credentials, secrets, tokens, raw private documents, unrestricted source rows, salaries, individual rates, or exact finance data.
