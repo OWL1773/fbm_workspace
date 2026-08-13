@@ -45,7 +45,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/fbm_common"]
+members = ["packages/fbm_common", "packages/fbm_codex_audit"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
@@ -58,6 +58,7 @@ markers = [
 pythonpath = [
   ".",
   "packages/fbm_common/src",
+  "packages/fbm_codex_audit/src",
   "services/workspace_web",
   "services/finance_engine",
   "services/mcp_gateway",
@@ -81,7 +82,7 @@ strict = true
 warn_unreachable = true
 explicit_package_bases = true
 exclude = ["(^|/)tests/"]
-mypy_path = ["packages/fbm_common/src", "services/workspace_web"]
+mypy_path = ["packages/fbm_common/src", "packages/fbm_codex_audit/src", "services/workspace_web"]
 plugins = ["mypy_django_plugin.main"]
 
 [[tool.mypy.overrides]]
